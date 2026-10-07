@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ko" xmlns:th="http://www.thymeleaf.org"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SYU_UTM | EDR 차단 정책 적용</title>
+<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/edr/policy-apply.css}"><script src="/js/features.js"></script>
+</head><body>
+<header th:replace="~{fragments/layout :: header}"></header><th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
+<main class="page"><section class="notice"><b>화면 준비 완료</b><span>데이터 연동 예정입니다.</span></section><section class="page-heading"><div><p class="eyebrow">ENDPOINT DETECTION & RESPONSE</p><h1>EDR 차단 정책 적용</h1><p>선택한 레지스트리·파일·프로세스 검사 정책의 활성화 상태를 변경합니다.</p></div><button class="button secondary print-button">화면 출력</button></section>
+<section class="panel"><div class="panel-title"><h2>등록된 EDR 정책</h2><span id="policyCount"></span></div><div class="table-scroll"><table><thead><tr><th class="check-column">선택</th><th>정책 이름</th><th>구분</th><th>활성화 여부</th></tr></thead><tbody id="policyRows"></tbody></table></div></section>
+<div class="bottom-action"><p id="selectionText">상태를 변경할 정책을 선택하세요.</p><button class="button secondary" id="deactivatePolicies" disabled>선택 비활성화</button><button class="button primary" id="activatePolicies" disabled>선택 활성화</button></div></main>
+<script th:src="@{/js/common.js?v=2}"></script>
+<script>
+document.querySelectorAll('main button, main input, main select, .modal-backdrop input, .modal-backdrop button').forEach(e => { e.disabled = true; e.title = '데이터 연동 예정'; });
+document.querySelectorAll('main tbody').forEach(e => {e.innerHTML='<tr><td colspan="20" class="empty-row">데이터 연동 예정</td></tr>';});
+</script></body></html>

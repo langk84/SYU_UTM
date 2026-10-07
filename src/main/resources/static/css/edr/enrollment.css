@@ -1,0 +1,10 @@
+.notice { margin: 0; padding: 12px 20px; border-bottom: 1px solid #dceafb; color: #31506f; background: #f4f8ff; font-size: 11px; }
+.title-actions { display: flex; align-items: center; gap: 12px; }
+.title-actions span { color: var(--muted); font-size: 11px; }
+.device-name { color: #172b4d; }
+.action-column { width: 140px; }
+.request-actions { display: flex; gap: 8px; }
+.request-actions button { min-width: 52px; border: 0; border-radius: 7px; padding: 7px 11px; cursor: pointer; font-size: 11px; font-weight: 700; }
+.approve-button { color: white; background: #087f5b; }
+.reject-button { color: white; background: #c92a2a; }
+@media (max-width: 700px) { .enrollment-title { align-items: flex-start; flex-direction: column; } .title-actions { width: 100%; justify-content: space-between; } }
