@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="topbar" th:fragment="header">
+    <button class="menu-button" id="menuButton" type="button" aria-label="메뉴 열기" aria-controls="sideMenu" aria-expanded="false">
+        <span></span><span></span><span></span>
+    </button>
+    <a class="brand" th:href="@{/dashboard}"><span class="brand-mark">S</span><span>SYU_UTM</span></a>
+    <div class="session-info">
+        <div class="account"><span class="avatar">A</span><div><small>현재 계정</small><strong id="currentAccountName">-</strong></div></div>
+        <div class="time-left"><small id="sessionTimerLabel">남은 시간</small><strong id="sessionTimer">10:00</strong></div>
+        <button class="extend-button" id="extendSession" type="button">세션 연장</button>
+        <button class="logout-button" id="logoutButton" type="button">로그아웃</button>
+    </div>
+</header>
+
+<th:block th:fragment="sidebar(activePage)">
+    <aside class="side-menu" id="sideMenu" aria-hidden="true">
+        <div class="menu-header">
+            <a class="menu-brand" th:href="@{/dashboard}"><span class="brand-mark">S</span><span>SYU_UTM</span></a>
+            <button class="close-button" id="closeButton" type="button" aria-label="메뉴 닫기">&times;</button>
+        </div>
+        <nav aria-label="주 메뉴">
+            <ul class="nav-list">
+                <li><a class="nav-link" th:classappend="${activePage == 'dashboard'} ? ' active'" th:href="@{/dashboard}"><span class="nav-icon">▦</span>통합대시보드</a></li>
+                <li class="has-submenu" th:classappend="${#strings.startsWith(activePage, 'policy-') or activePage == 'packets'} ? ' expanded'">
+                    <button class="nav-link submenu-trigger" type="button" aria-expanded="true"><span><span class="nav-icon">◇</span>방화벽</span><span class="chevron">⌄</span></button>
+                    <ul class="submenu">
+                        <li><a th:classappend="${activePage == 'packets'} ? ' active'" th:href="@{/firewall/packets}">모든 패킷 보기</a></li>
+                        <li><a th:classappend="${activePage == 'policy-register'} ? ' active'" th:href="@{/firewall/policies/register}">차단 정책 등록</a></li>
+                        <li><a th:classappend="${activePage == 'policy-apply'} ? ' active'" th:href="@{/firewall/policies/apply}">차단 정책 적용</a></li>
+                        <li><a th:classappend="${activePage == 'policy-validation'} ? ' active'" th:href="@{/firewall/policies/validation}">차단 정책 유효 확인</a></li>
+                        <li><a th:classappend="${activePage == 'policy-report'} ? ' active'" th:href="@{/firewall/policies/report}">차단 정책 정상 구동 보고</a></li>
+                    </ul>
+                </li>
+                <li class="has-submenu" th:classappend="${#strings.startsWith(activePage, 'edr-')} ? ' expanded'">
+                    <button class="nav-link submenu-trigger" type="button" aria-expanded="false"><span><span class="nav-icon">⬡</span>EDR</span><span class="chevron">⌄</span></button>
+                    <ul class="submenu"><li><a th:classappend="${activePage == 'edr-policy-register'} ? ' active'" th:href="@{/edr/policies/register}">차단 정책 등록</a></li><li><a th:classappend="${activePage == 'edr-policy-apply'} ? ' active'" th:href="@{/edr/policies/apply}">차단 정책 적용</a></li><li><a th:classappend="${activePage == 'edr-sessions'} ? ' active'" th:href="@{/edr/sessions}">최근 차단 세션</a></li><li><a th:classappend="${activePage == 'edr-enrollment'} ? ' active'" th:href="@{/edr/enrollment}">장비 등록 승인</a></li></ul>
+                </li>
+                <li><a class="nav-link" th:classappend="${activePage == 'siem'} ? ' active'" th:href="@{/siem}"><span class="nav-icon">◫</span>SIEM</a></li>
+                <li class="has-submenu" th:classappend="${activePage == 'accounts' or activePage == 'print-logs'} ? ' expanded'">
+                    <button class="nav-link submenu-trigger" type="button" aria-expanded="false"><span><span class="nav-icon">＋</span>계정 관리</span><span class="chevron">⌄</span></button>
+                    <ul class="submenu">
+                        <li><a th:classappend="${activePage == 'accounts'} ? ' active'" th:href="@{/accounts}">계정 등록</a></li>
+                        <li><a th:classappend="${activePage == 'print-logs'} ? ' active'" th:href="@{/accounts/print-logs}">출력 로그</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+        <div class="menu-footer">모든 시스템 정상</div>
+    </aside>
+    <div class="overlay" id="overlay" aria-hidden="true"></div>
+    <div class="toast" id="toast" role="status"></div>
+</th:block>
+</body>
+</html>

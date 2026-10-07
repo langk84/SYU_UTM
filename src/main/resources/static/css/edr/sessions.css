@@ -1,0 +1,6 @@
+#sessionRows td { padding-top: 16px; padding-bottom: 16px; }.session-ip { color: #2764d2; font-weight: 700; }.policy-name { padding: 5px 8px; border-radius: 5px; background: #eef4ff; color: #315fba; font-size: 10px; font-weight: 700; }
+.session-title-left, .time-filter { display: flex; align-items: center; gap: 10px; }
+.time-filter { gap: 4px; }
+.time-filter button { padding: 6px 10px; border: 1px solid #dbe1e9; border-radius: 6px; background: #fff; color: #59667a; font-size: 11px; cursor: pointer; }
+.time-filter button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+@media (max-width: 700px) { .session-title, .session-title-left { align-items: flex-start; flex-direction: column; } }

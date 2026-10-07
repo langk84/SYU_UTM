@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYU_UTM | 접근 권한 없음</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        .forbidden-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f4f7fb; }
+        .forbidden-card { width: min(520px, 100%); padding: 48px 40px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow); text-align: center; }
+        .forbidden-code { margin: 0; color: var(--blue); font-size: 72px; line-height: 1; letter-spacing: -4px; }
+        .forbidden-card h1 { margin: 18px 0 8px; font-size: 24px; }
+        .forbidden-card p { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+        .forbidden-card .button { display: inline-flex; align-items: center; text-decoration: none; }
+    </style>
+<script src="/js/features.js"></script>
+</head>
+<body>
+<main class="forbidden-page">
+    <section class="forbidden-card" aria-labelledby="forbiddenTitle">
+        <p class="forbidden-code">403</p>
+        <h1 id="forbiddenTitle">접근 권한이 없습니다</h1>
+        <p>현재 관리자 계정에는 이 페이지를 볼 수 있는 권한이 없습니다.<br>필요한 권한은 시스템 관리자에게 요청하세요.</p>
+        <a class="button primary" th:href="@{/dashboard}">통합대시보드로 이동</a>
+    </section>
+</main>
+</body>
+</html>
