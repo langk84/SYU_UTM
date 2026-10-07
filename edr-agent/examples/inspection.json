@@ -1,0 +1,20 @@
+[
+  {
+    "id": "LOCAL-FILE",
+    "name": "파일 존재 확인",
+    "type": "file",
+    "filePath": "C:\\Windows\\win.ini",
+    "existsOnly": true,
+    "inspectionValue": "",
+    "comparisonMode": "exact"
+  },
+  {
+    "id": "LOCAL-REGISTRY",
+    "name": "Windows 버전 확인",
+    "type": "registry",
+    "regPath": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
+    "valueName": "ProductName",
+    "inspectionValue": "Windows",
+    "comparisonMode": "contains"
+  }
+]

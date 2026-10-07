@@ -2,3 +2,8 @@
 build/
 data/
 .idea/
+
+*.dpapi
+/edr-agent/data/
+**/edr-health.json
+**/edr-startup-diagnostic.json

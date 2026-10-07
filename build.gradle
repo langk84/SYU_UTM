@@ -22,6 +22,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'com.google.zxing:core:3.5.4'
     runtimeOnly 'com.h2database:h2'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -31,3 +32,10 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
+tasks.register('edrAgentZip', Zip) {
+    from('edr-agent') { include '**/*.ps1', '**/*.cmd', '**/*.json' }
+    archiveFileName = 'edr-agent.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}
+
+springBoot { mainClass = 'uys.syu_utm.SyuUtmApplication' }
