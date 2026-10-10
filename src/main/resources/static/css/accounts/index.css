@@ -1,0 +1,30 @@
+.hidden { display: none !important; }
+.toolbar { margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+.toolbar span { color: var(--muted); font-size: 10px; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 70; padding: 20px; display: grid; place-items: center; background: rgba(3, 12, 28, .58); }
+.modal { width: min(780px, 100%); max-height: calc(100vh - 40px); padding: 24px; overflow-y: auto; border-radius: 14px; background: #fff; box-shadow: 0 24px 70px rgba(0, 0, 0, .25); }
+.modal-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+.modal-header h2 { margin: 0; font-size: 19px; }
+.modal-header p:last-child { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
+.account-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.account-fields label { position: relative; display: flex; flex-direction: column; gap: 7px; color: #59667a; font-size: 10px; font-weight: 700; }
+.account-fields input { height: 40px; padding: 0 11px; border: 1px solid #dbe1e9; border-radius: 7px; outline: none; }
+.account-fields input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(57, 116, 255, .1); }
+.unlimited-session-option { margin-top: 12px; display: flex !important; flex-direction: row !important; align-items: center; gap: 7px; color: #59667a; font-size: 11px; font-weight: 600; }
+.unlimited-session-option input { width: 15px; height: 15px; accent-color: var(--blue); }
+.field-unit { position: absolute; right: 12px; bottom: 12px; color: var(--muted); }
+.permission-fieldset { margin: 20px 0 0; padding: 16px; border: 1px solid var(--line); border-radius: 9px; }
+.permission-fieldset legend { padding: 0 6px; color: #59667a; font-size: 11px; font-weight: 750; }
+.select-all { padding-bottom: 12px; border-bottom: 1px solid var(--line); font-weight: 750; }
+.permission-grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.permission-fieldset label { display: flex; align-items: center; gap: 8px; color: #58667a; font-size: 11px; }
+.modal-actions { margin-top: 22px; display: flex; justify-content: space-between; gap: 12px; }
+.account-management-actions, .modal-submit-actions { display: flex; gap: 8px; }
+.account-id-button { padding: 0; border: 0; background: transparent; color: #2764d2; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.session-usage { display: grid; gap: 3px; }
+.session-usage small { color: var(--muted); font-size: 9px; }
+.permission-summary { max-width: 390px; overflow: hidden; color: #536176; text-overflow: ellipsis; white-space: nowrap; }
+.expiry-warning { color: var(--red); font-weight: 700; }
+.result-success { color: var(--mint); font-weight: 750; }
+.result-failure { color: var(--red); font-weight: 750; }
+@media (max-width: 700px) { .account-fields, .permission-grid { grid-template-columns: 1fr; } .modal-actions { flex-direction: column; } .account-management-actions, .modal-submit-actions { justify-content: flex-end; } }
