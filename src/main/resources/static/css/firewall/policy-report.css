@@ -1,0 +1,3 @@
+.report-status { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 700; }
+.report-status i { width: 7px; height: 7px; border-radius: 50%; }.report-status.working { color: #168066; }.report-status.working i { background: var(--mint); }
+.report-status.no-data { color: #8a94a4; }.report-status.no-data i { background: #aab2bf; }

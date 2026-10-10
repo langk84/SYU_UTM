@@ -1,0 +1,5 @@
+.notice { margin-bottom: 16px; padding: 15px 18px; display: flex; flex-direction: column; gap: 4px; border: 1px solid #f1dda9; border-radius: 9px; background: #fff7e7; color: #95671b; font-size: 11px; }
+.conflict-text { color: var(--red); }
+.empty-success { min-height: 430px; display: grid; place-content: center; justify-items: center; text-align: center; }
+.empty-success span { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: #e8f8f2; color: var(--mint); font-size: 28px; }
+.empty-success h2 { margin: 18px 0 7px; font-size: 19px; }.empty-success p { margin: 0; color: var(--muted); font-size: 11px; }
