@@ -1,0 +1,26 @@
+[Unit]
+Description=SYU UTM iptables Policy and Log Collector
+After=network-online.target syu-utm.service
+Wants=network-online.target
+Requires=syu-utm.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+EnvironmentFile=/etc/syu-utm/syu-utm.env
+Environment=UTM_SERVER_URL=http://127.0.0.1:8080
+ExecStart=/usr/bin/python3 /opt/syu-utm/firewall-agent.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target
+
