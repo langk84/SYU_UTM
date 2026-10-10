@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYU_UTM | 계정 관리</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/accounts/index.css}">
+<script src="/js/features.js"></script>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
+<main class="page">
+    <section class="page-heading">
+        <div><p class="eyebrow">ACCOUNT & ACCESS MANAGEMENT</p><h1>계정 관리</h1><p>관리자 계정과 페이지별 접근 권한을 관리합니다.</p></div>
+        <button class="button secondary print-button">화면 출력</button>
+    </section>
+
+    <section class="toolbar"><button class="button primary" id="openAccountModal">+ 계정 등록</button><span id="accountCount"></span></section>
+
+    <section class="panel">
+        <div class="panel-title"><div><h2>계정 목록</h2><p>비밀번호 만료일과 허용된 페이지를 확인합니다.</p></div></div>
+        <div class="table-scroll"><table><thead><tr><th>아이디</th><th>동시접속세션</th><th>접속시간</th><th>비밀번호 만료일</th><th>남은 기간</th><th>페이지 권한</th><th>상태</th></tr></thead><tbody id="accountRows"></tbody></table></div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title"><div><h2>최근 접속 내역</h2><p>관리자 계정의 최근 로그인 결과입니다.</p></div><span id="accessCount"></span></div>
+        <div class="table-scroll"><table><thead><tr><th>접속 시각</th><th>아이디</th><th>접속 IP</th><th>결과</th></tr></thead><tbody id="accessRows"></tbody></table></div><nav id="accessPagination" class="session-pagination" aria-label="접속 내역 페이지 이동"></nav>
+    </section>
+</main>
+
+<div class="modal-backdrop hidden" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <form class="modal" id="accountForm">
+        <div class="modal-header"><div><p class="eyebrow" id="accountModalEyebrow">NEW ACCOUNT</p><h2 id="accountModalTitle">관리자 계정 등록</h2><p id="accountModalDescription">기본 정보와 접근 가능한 페이지를 지정합니다.</p></div><button class="icon-button" id="closeAccountModal" type="button" aria-label="팝업 닫기">&times;</button></div>
+        <div class="account-fields">
+            <label>아이디<input name="username" required autocomplete="off" placeholder="영문·숫자 조합"></label>
+            <label>비밀번호<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8자 이상 입력"></label>
+            <label>동시접속세션<input name="sessionLimit" type="number" required min="1" max="10" value="1"></label>
+            <label>비밀번호 사용한도<input name="passwordDays" type="number" required min="1" max="365" value="90"><span class="field-unit">일</span></label>
+        </div>
+        <fieldset class="permission-fieldset">
+            <legend>페이지별 접근 권한</legend>
+            <label class="select-all"><input id="selectAllPermissions" type="checkbox">모든 페이지 선택</label>
+            <div class="permission-grid">
+                <label><input name="permissions" type="checkbox" value="통합대시보드">통합대시보드</label>
+                <label><input name="permissions" type="checkbox" value="방화벽-모든 패킷 보기">방화벽-모든 패킷 보기</label>
+                <label><input name="permissions" type="checkbox" value="방화벽-차단 정책 등록">방화벽-차단 정책 등록</label>
+                <label><input name="permissions" type="checkbox" value="방화벽-차단 정책 적용">방화벽-차단 정책 적용</label>
+                <label><input name="permissions" type="checkbox" value="방화벽-차단 정책 유효 확인">방화벽-차단 정책 유효 확인</label>
+                <label><input name="permissions" type="checkbox" value="방화벽-차단 정책 정상 구동 보고">방화벽-정상 구동 보고</label>
+                <label><input name="permissions" type="checkbox" value="EDR-차단 정책 등록">EDR-차단 정책 등록</label>
+                <label><input name="permissions" type="checkbox" value="EDR-차단 정책 적용">EDR-차단 정책 적용</label>
+                <label><input name="permissions" type="checkbox" value="EDR-최근 차단 세션">EDR-최근 차단 세션</label>
+                <label><input name="permissions" type="checkbox" value="EDR-장비 등록 승인">EDR-장비 등록 승인</label>
+                <label><input name="permissions" type="checkbox" value="SIEM">SIEM</label>
+                <label><input name="permissions" type="checkbox" value="계정 관리">계정 관리</label>
+                <label><input name="permissions" type="checkbox" value="출력 로그">출력 로그</label>
+            </div>
+            <label class="unlimited-session-option"><input name="unlimitedSession" type="checkbox">접속시간 무제한</label>
+        </fieldset>
+        <div class="modal-actions"><div class="account-management-actions hidden" id="accountManagementActions"><button class="button danger" id="deleteAccount" type="button">계정 삭제</button><button class="button secondary" id="toggleAccountState" type="button">계정 비활성화</button></div><div class="modal-submit-actions"><button class="button secondary" id="cancelAccountModal" type="button">취소</button><button class="button primary" id="saveAccount">계정 등록</button></div></div>
+    </form>
+</div>
+<script th:src="@{/js/common.js?v=2}"></script>
+<script th:src="@{/js/accounts/index.js}"></script>
+</body>
+</html>
