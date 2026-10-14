@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYU_UTM | 통합대시보드</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/dashboard.css}">
+<script src="/js/features.js"></script>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
+<main class="page">
+    <section class="page-heading"><div><p class="eyebrow">SECURITY OVERVIEW</p><h1>통합대시보드</h1><p>보안 장비와 관리자 활동을 한눈에 확인하세요.</p></div><div class="live-status"><i></i>실시간 모니터링 중</div></section>
+    <section class="dashboard-grid">
+        <article class="card chart-card"><div class="card-title"><div><small>NETWORK</small><h2>10초간 패킷</h2></div><span id="packetTotal">0 packets</span></div><div class="packet-value"><strong id="packetValue">0</strong> pps</div><canvas id="packetChart" aria-label="최근 10초 실제 수집 패킷 선 그래프"></canvas></article>
+        <article class="card"><div class="card-title"><div><small>INFRASTRUCTURE</small><h2>장비 리소스</h2></div><span class="ok">실시간 수집</span></div><div class="big-stats"><div><strong id="deviceTotal">0</strong><span>전체 장비</span></div><div><strong id="deviceWarning">0</strong><span>주의 장비</span></div></div></article>
+        <article class="card"><div class="card-title"><div><small>USAGE</small><h2>장비 리소스 사용도</h2></div><span id="resourceTime">수집 대기</span></div><div class="usage"><label>CPU <b id="cpuValue">0%</b><i><span id="cpuBar"></span></i></label><label>Memory <b id="memoryValue">0%</b><i><span id="memoryBar"></span></i></label><label>Storage <b id="diskValue">0%</b><i><span id="diskBar"></span></i></label></div></article>
+        <article class="card"><div class="card-title"><div><small>FIREWALL</small><h2>최근 수정 방화벽 차단정책</h2></div><span>◇</span></div><h3 id="latestFirewallName">-</h3><dl><div><dt>정책 ID</dt><dd id="latestFirewallId">-</dd></div><div><dt>저장 위치</dt><dd>DB</dd></div><div><dt>수정 시각</dt><dd id="latestFirewallTime">-</dd></div></dl><p class="ok" id="latestFirewallStatus">-</p></article>
+        <article class="card"><div class="card-title"><div><small>ENDPOINT</small><h2>최근 수정 EDR 차단정책</h2></div><span>⬡</span></div><h3 id="latestEdrName">-</h3><dl><div><dt>정책 ID</dt><dd id="latestEdrId">-</dd></div><div><dt>저장 위치</dt><dd>DB</dd></div><div><dt>수정 시각</dt><dd id="latestEdrTime">-</dd></div></dl><p class="ok" id="latestEdrStatus">-</p></article>
+        <article class="card"><div class="card-title"><div><small>BLOCKED</small><h2>최근 차단 세션</h2></div></div><div class="detail-list" id="blockedSessionList"></div></article>
+        <article class="card"><div class="card-title"><div><small>ADMIN</small><h2>관리자 계정 목록</h2></div><span id="adminCount">0</span></div><div class="simple-list" id="adminList"></div></article>
+        <article class="card"><div class="card-title"><div><small>ACCESS LOG</small><h2>최근 관리자 접속 로그</h2></div><span>24H</span></div><div class="detail-list" id="loginHistoryList"></div></article>
+        <article class="card"><div class="card-title"><div><small>SESSION</small><h2>유효 관리자 세션</h2></div><span class="ok">✓</span></div><div class="session-count"><strong id="validSessionCount">0</strong><span>개의 세션 활성</span></div><p class="ok">● 비정상 세션 없음</p></article>
+    </section>
+</main>
+<script th:src="@{/js/common.js?v=2}"></script><script th:src="@{/js/dashboard.js}"></script>
+</body></html>

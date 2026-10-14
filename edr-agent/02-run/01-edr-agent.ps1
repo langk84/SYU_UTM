@@ -319,6 +319,28 @@ function Test-WindowsFirewallPolicy {
     } catch { return New-Finding $Policy.id ("Windows Firewall inspection failed: {0}" -f $_.Exception.Message) }
 }
 
+function Test-SharePolicy {
+    param([object]$Policy)
+    try {
+        $shares = @(Get-SmbShare -ErrorAction Stop | Where-Object {
+            $_.Name -notin @('ADMIN$', 'IPC$') -and $_.Name -notmatch '^[A-Za-z]\$$'
+        })
+        if ($shares.Count -eq 0) { return $null }
+        $names = @($shares | Select-Object -First 5 | ForEach-Object { [string]$_.Name }) -join ', '
+        return New-Finding $Policy.id ("Non-administrative shared folder(s) found ({0}): {1}" -f $shares.Count, $names)
+    } catch { return New-Finding $Policy.id ("Shared-folder inspection failed: {0}" -f $_.Exception.Message) }
+}
+
+function Test-ClipboardPolicy {
+    param([object]$Policy)
+    try {
+        $content = Get-Clipboard -Raw -ErrorAction Stop
+        if ([string]::IsNullOrEmpty([string]$content)) { return $null }
+        Set-Clipboard -Value '' -ErrorAction Stop
+        return New-Finding $Policy.id 'Clipboard content was detected and cleared by the clipboard prohibition policy.'
+    } catch { return New-Finding $Policy.id ("Clipboard inspection failed: {0}" -f $_.Exception.Message) }
+}
+
 function Test-Policy {
     param([object]$Policy)
     switch ([string]$Policy.type) {
@@ -327,6 +349,8 @@ function Test-Policy {
         'process' { return Test-ProcessPolicy $Policy }
         'startup' { return Test-StartupPolicy $Policy }
         'firewall' { return Test-WindowsFirewallPolicy $Policy }
+        'share' { return Test-SharePolicy $Policy }
+        'clipboard' { return Test-ClipboardPolicy $Policy }
         default { throw ('Unsupported policy type: ' + $Policy.type) }
     }
 }
