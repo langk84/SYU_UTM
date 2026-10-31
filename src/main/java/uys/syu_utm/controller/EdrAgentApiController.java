@@ -62,7 +62,7 @@ public class EdrAgentApiController {
                        file_path, inspection_value, comparison_mode, file_exists_only,
                        process_name, process_path, process_sha256, response_action
                 FROM edr_policy
-                WHERE active = TRUE AND policy_type IN ('REGISTRY', 'FILE', 'PROCESS', 'STARTUP', 'FIREWALL')
+                WHERE active = TRUE
                 ORDER BY id
                 """, this::mapPolicy);
     }
