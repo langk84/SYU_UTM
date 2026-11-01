@@ -81,10 +81,33 @@ public class AuthApiController {
                     account.id());
         }
 
+        HttpSession existingSession = request.getSession(false);
+        if (existingSession != null && existingSession.getAttribute(DB_SESSION_ID) != null) {
+            jdbcTemplate.update("UPDATE administrator_session SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    existingSession.getAttribute(DB_SESSION_ID));
+            existingSession.invalidate();
+        }
+        jdbcTemplate.update("DELETE FROM administrator_session WHERE expires_at <= CURRENT_TIMESTAMP OR revoked_at IS NOT NULL");
         HttpSession session = request.getSession(true);
         session.setMaxInactiveInterval(account.unlimitedSession() ? -1 : SESSION_SECONDS);
         session.setAttribute(ACCOUNT_ID, account.id());
         session.setAttribute(USERNAME, account.username());
+        String databaseSessionId = UUID.randomUUID().toString();
+        session.setAttribute(DB_SESSION_ID, databaseSessionId);
+        if (account.unlimitedSession()) {
+            jdbcTemplate.update("""
+                    INSERT INTO administrator_session
+                        (id, account_id, session_token_hash, client_ip, created_at, last_accessed_at, expires_at)
+                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, DATEADD('YEAR', 100, CURRENT_TIMESTAMP))
+                    """, databaseSessionId, account.id(), sha256(session.getId()), clientIp);
+        } else {
+            jdbcTemplate.update("""
+                    INSERT INTO administrator_session
+                        (id, account_id, session_token_hash, client_ip, created_at, last_accessed_at, expires_at)
+                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, DATEADD('SECOND', ?, CURRENT_TIMESTAMP))
+                    """, databaseSessionId, account.id(), sha256(session.getId()), clientIp, SESSION_SECONDS);
+        }
+
         return Map.of("username", account.username(), "expiresInSeconds",
                 account.unlimitedSession() ? -1 : SESSION_SECONDS,
                 "unlimitedSession", account.unlimitedSession(), "redirect", "/dashboard");
@@ -99,8 +122,32 @@ public class AuthApiController {
                 "unlimitedSession", Boolean.TRUE.equals(unlimited));
     }
 
+    @PostMapping("/extend")
+    public Map<String, Object> extend(HttpSession session) {
+        requireLogin(session);
+        Boolean unlimited = jdbcTemplate.queryForObject("""
+                SELECT a.unlimited_session FROM administrator_account a
+                WHERE a.id = ?
+                """, Boolean.class, session.getAttribute(ACCOUNT_ID));
+        if (Boolean.TRUE.equals(unlimited)) {
+            session.setMaxInactiveInterval(-1);
+            return Map.of("expiresInSeconds", -1, "unlimitedSession", true);
+        }
+        session.setMaxInactiveInterval(SESSION_SECONDS);
+        jdbcTemplate.update("""
+                UPDATE administrator_session SET last_accessed_at = CURRENT_TIMESTAMP,
+                    expires_at = DATEADD('SECOND', ?, CURRENT_TIMESTAMP)
+                WHERE id = ? AND revoked_at IS NULL
+                """, SESSION_SECONDS, session.getAttribute(DB_SESSION_ID));
+        return Map.of("expiresInSeconds", SESSION_SECONDS, "unlimitedSession", false);
+    }
+
     @PostMapping("/logout")
     public void logout(HttpSession session) {
+        Object databaseSessionId = session.getAttribute(DB_SESSION_ID);
+        if (databaseSessionId != null) {
+            jdbcTemplate.update("UPDATE administrator_session SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?", databaseSessionId);
+        }
         session.invalidate();
     }
 
