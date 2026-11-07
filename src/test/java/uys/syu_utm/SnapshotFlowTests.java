@@ -57,7 +57,7 @@ class SnapshotFlowTests {
         assertThat(logged).containsEntry("username","snapshot-user");
         assertThat(auth.me(request.getSession())).containsEntry("username","snapshot-user");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM administrator_session WHERE account_id=(SELECT id FROM administrator_account WHERE username='snapshot-user')",Integer.class)).isEqualTo(true?1:0);
-        assertThat(db.queryForObject("SELECT COUNT(*) FROM login_history WHERE attempted_username='snapshot-user'",Integer.class)).isEqualTo(false?1:0);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM login_history WHERE attempted_username='snapshot-user'",Integer.class)).isEqualTo(true?1:0);
         assertThat(created.get("sessionLimit")).isEqualTo(false?2:1);
     }
 
@@ -79,10 +79,10 @@ class SnapshotFlowTests {
     @Test void futureEndpointsAreAbsentAndDeliveredEndpointsReturnData() throws Exception {
         var mvc=MockMvcBuilders.webAppContextSetup(context).build();
         Map<String,Boolean> expected=Map.ofEntries(
-            Map.entry("/api/accounts/access-history",false),
+            Map.entry("/api/accounts/access-history",true),
             Map.entry("/api/firewall/packets",false),
             Map.entry("/api/firewall/policies/report",false),
-            Map.entry("/api/edr/policies",false),
+            Map.entry("/api/edr/policies",true),
             Map.entry("/api/edr/sessions",false),
             Map.entry("/api/siem/logs",false),
             Map.entry("/api/print-logs",false));
@@ -98,7 +98,7 @@ class SnapshotFlowTests {
     @Test void dashboardOnlyQueriesDeliveredSections() {
         var data=context.getBean(DashboardApiController.class).dashboard();
         assertThat(data).containsKeys("deviceSummary","resource");
-        assertThat(data.containsKey("latestFirewallPolicy")).isEqualTo(false);
+        assertThat(data.containsKey("latestFirewallPolicy")).isEqualTo(true);
         assertThat(data.containsKey("latestEdrPolicy")).isEqualTo(false);
         assertThat(data.containsKey("accounts")).isEqualTo(false);
         assertThat(data.containsKey("loginHistory")).isEqualTo(false);
@@ -108,7 +108,7 @@ class SnapshotFlowTests {
     }
 
     @Test void deliveredEdrRegistrationCanSaveAndRejectAStaleRevision() throws Exception {
-        if (!false) return;
+        if (!true) return;
         var mvc=MockMvcBuilders.webAppContextSetup(context).build();
         mvc.perform(post("/api/edr/policies").session(adminSession()).contentType("application/json")
             .content("{\"name\":\"Snapshot file policy\",\"type\":\"file\",\"filePath\":\"C:/test.txt\",\"existsOnly\":true}"))
