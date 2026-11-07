@@ -61,7 +61,7 @@ public class AuthApiController {
 
         String clientIp = clientIp(request);
         if (account == null || !account.active() || !passwordService.matches(login.password(), account.passwordHash())) {
-
+            recordLogin(account == null ? null : account.id(), login.username(), clientIp, false, "INVALID_CREDENTIALS");
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
         if (!account.otpEnrolled() && !totpService.verify(account.otpSecret(), login.otp())) {
@@ -73,7 +73,7 @@ public class AuthApiController {
                     "otpQrCode", otpQrService.dataUri(setupUri));
         }
         if (!totpService.verify(account.otpSecret(), login.otp())) {
-
+            recordLogin(account.id(), account.username(), clientIp, false, "INVALID_OTP");
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "OTP가 올바르지 않습니다.");
         }
         if (!account.otpEnrolled()) {
@@ -107,7 +107,7 @@ public class AuthApiController {
                     VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, DATEADD('SECOND', ?, CURRENT_TIMESTAMP))
                     """, databaseSessionId, account.id(), sha256(session.getId()), clientIp, SESSION_SECONDS);
         }
-
+        recordLogin(account.id(), account.username(), clientIp, true, null);
         return Map.of("username", account.username(), "expiresInSeconds",
                 account.unlimitedSession() ? -1 : SESSION_SECONDS,
                 "unlimitedSession", account.unlimitedSession(), "redirect", "/dashboard");
@@ -153,6 +153,13 @@ public class AuthApiController {
 
     private void requireLogin(HttpSession session) {
         if (session.getAttribute(ACCOUNT_ID) == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+    }
+
+    private void recordLogin(Long accountId, String username, String ip, boolean success, String reason) {
+        jdbcTemplate.update("""
+                INSERT INTO login_history(account_id, attempted_username, client_ip, success, failure_reason)
+                VALUES (?, ?, ?, ?, ?)
+                """, accountId, username, ip, success, reason);
     }
 
     private String clientIp(HttpServletRequest request) {

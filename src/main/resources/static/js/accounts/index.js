@@ -27,16 +27,15 @@
         document.querySelectorAll('.account-id-button').forEach((button) => button.addEventListener('click', () => openEdit(button.dataset.username)));
         document.getElementById('accessCount').textContent = `총 ${accessTotal}건`;
         document.getElementById('accessRows').innerHTML = accessLogs.map((log) => `<tr><td>${new Date(log.accessedAt).toLocaleString('ko-KR')}</td><td>${escapeHtml(log.username)}</td><td>${escapeHtml(log.ip)}</td><td class="${log.success ? 'result-success' : 'result-failure'}">${log.success ? '성공' : '실패'}</td></tr>`).join('');
-        if (!utmFeatures.accessHistory) document.getElementById('accessRows').innerHTML='<tr><td colspan=4 class=empty-row>접속 내역 연동 예정</td></tr>';
         utmUi.renderPagination(document.getElementById('accessPagination'),
             accessPage, Math.ceil(accessTotal / 50), loadAccessHistory);
     }
     async function loadAccessHistory(page = accessPage) {
-        const result = {items:[],page:1,total:0};
+        const result = await utmApi.request(`/api/accounts/access-history?page=${page}&size=50`);
         accessLogs = result.items; accessPage = result.page; accessTotal = result.total; render();
     }
     async function load() {
-        const result = await Promise.all([utmApi.request('/api/accounts'), Promise.resolve({items:[],page:1,total:0}), utmApi.request('/api/auth/me')]);
+        const result = await Promise.all([utmApi.request('/api/accounts'), utmApi.request(`/api/accounts/access-history?page=${accessPage}&size=50`), utmApi.request('/api/auth/me')]);
         [accounts, { items: accessLogs, page: accessPage, total: accessTotal }, { username: currentUsername }] = result;
         render();
     }
