@@ -164,6 +164,28 @@ public class AccountApiController {
         }
     }
 
+    @GetMapping("/access-history")
+    public Map<String, Object> accessHistory(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        validatePaging(page, size);
+        long offset = (long) (page - 1) * size;
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM login_history", Integer.class);
+        List<Map<String, Object>> items = jdbcTemplate.query("""
+                SELECT attempted_username, client_ip, success, accessed_at
+                FROM login_history ORDER BY accessed_at DESC, id DESC LIMIT ? OFFSET ?
+                """, (rs, rowNum) -> Map.of(
+                "username", rs.getString("attempted_username"),
+                "ip", rs.getString("client_ip"),
+                "success", rs.getBoolean("success"),
+                "accessedAt", rs.getObject("accessed_at").toString()), size, offset);
+        return Map.of("items", items, "total", total == null ? 0 : total, "page", page, "size", size);
+    }
+
+    private void validatePaging(int page, int size) {
+        if (page < 1 || size != 50) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "페이지 크기는 50으로 고정됩니다.");
+    }
+
     private Map<String, Object> findAccount(Long id) {
         return jdbcTemplate.query("""
                 SELECT a.id, a.username, a.max_concurrent_sessions, a.unlimited_session, a.password_expires_at, a.active, a.version
