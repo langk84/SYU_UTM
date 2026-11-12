@@ -149,6 +149,26 @@ public class EdrApiController {
     }
 
 
+    @PatchMapping("/policies/{code}/state")
+    @Transactional
+    public synchronized Map<String, Object> state(@PathVariable String code, @RequestBody StateRequest request) {
+        int changed = jdbcTemplate.update("""
+                UPDATE edr_policy SET active = ?, updated_at = CURRENT_TIMESTAMP, updated_by = 1
+                WHERE policy_code = ?
+                """, request.active(), code);
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "정책이 변경되었습니다.");
+        if (!request.active()) {
+            jdbcTemplate.update("""
+                    UPDATE firewall_policy
+                    SET active = FALSE, updated_at = CURRENT_TIMESTAMP
+                    WHERE managed_by = 'EDR'
+                      AND edr_policy_id = (SELECT id FROM edr_policy WHERE policy_code = ?)
+                      AND active = TRUE
+                    """, code);
+        }
+        return findPolicy(code);
+    }
+
     @PostMapping("/policies/commit")
     @Transactional
     public synchronized List<Map<String, Object>> commitPolicies(@RequestBody EdrPolicyBatchRequest request) {

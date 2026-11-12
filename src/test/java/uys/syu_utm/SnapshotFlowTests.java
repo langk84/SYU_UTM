@@ -81,7 +81,7 @@ class SnapshotFlowTests {
         Map<String,Boolean> expected=Map.ofEntries(
             Map.entry("/api/accounts/access-history",true),
             Map.entry("/api/firewall/packets",false),
-            Map.entry("/api/firewall/policies/report",false),
+            Map.entry("/api/firewall/policies/report",true),
             Map.entry("/api/edr/policies",true),
             Map.entry("/api/edr/sessions",false),
             Map.entry("/api/siem/logs",false),
@@ -92,15 +92,15 @@ class SnapshotFlowTests {
             else assertThat(patterns).doesNotContain(e.getKey());
         }
         assertThat(patterns.contains("/api/auth/extend")).isEqualTo(true);
-        assertThat(patterns.contains("/api/edr/policies/{code}/state")).isEqualTo(false);
+        assertThat(patterns.contains("/api/edr/policies/{code}/state")).isEqualTo(true);
     }
 
     @Test void dashboardOnlyQueriesDeliveredSections() {
         var data=context.getBean(DashboardApiController.class).dashboard();
         assertThat(data).containsKeys("deviceSummary","resource");
         assertThat(data.containsKey("latestFirewallPolicy")).isEqualTo(true);
-        assertThat(data.containsKey("latestEdrPolicy")).isEqualTo(false);
-        assertThat(data.containsKey("accounts")).isEqualTo(false);
+        assertThat(data.containsKey("latestEdrPolicy")).isEqualTo(true);
+        assertThat(data.containsKey("accounts")).isEqualTo(true);
         assertThat(data.containsKey("loginHistory")).isEqualTo(false);
         assertThat(data.containsKey("blockedSessions")).isEqualTo(false);
         assertThat(data.containsKey("validSessionCount")).isEqualTo(false);
