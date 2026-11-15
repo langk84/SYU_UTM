@@ -58,7 +58,7 @@ public class AccountApiController {
         Integer duplicate = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM administrator_account WHERE LOWER(username) = LOWER(?)", Integer.class, request.username());
         if (duplicate != null && duplicate > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용 중인 아이디입니다.");
-        if (jdbcTemplate.queryForList("SELECT page_name FROM application_page ORDER BY id", String.class) == null || jdbcTemplate.queryForList("SELECT page_name FROM application_page ORDER BY id", String.class).isEmpty()) {
+        if (request.permissions() == null || request.permissions().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "페이지 권한을 하나 이상 선택하세요.");
         }
 
@@ -73,7 +73,7 @@ public class AccountApiController {
                 request.unlimitedSession(), now, now.plusDays(36500), otpSecret);
         Long accountId = jdbcTemplate.queryForObject(
                 "SELECT id FROM administrator_account WHERE username = ?", Long.class, request.username().trim());
-        for (String permission : jdbcTemplate.queryForList("SELECT page_name FROM application_page ORDER BY id", String.class)) {
+        for (String permission : request.permissions()) {
             int inserted = jdbcTemplate.update("""
                     INSERT INTO account_page_permission(account_id, page_id, can_view, can_manage)
                     SELECT ?, id, TRUE, FALSE FROM application_page WHERE page_name = ?
@@ -88,7 +88,7 @@ public class AccountApiController {
     @PutMapping("/{username}")
     @Transactional
     public Map<String, Object> update(@PathVariable String username, @RequestBody AccountUpdateRequest request, HttpSession session) {
-        validatePermissions(jdbcTemplate.queryForList("SELECT page_name FROM application_page ORDER BY id", String.class));
+        validatePermissions(request.permissions());
         AccountIdentity account = findIdentity(username);
         OffsetDateTime now = OffsetDateTime.now();
         int changed;
@@ -109,7 +109,7 @@ public class AccountApiController {
         }
         if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "계정 정보가 다른 화면에서 변경되었습니다.");
         jdbcTemplate.update("DELETE FROM account_page_permission WHERE account_id = ?", account.id());
-        savePermissions(account.id(), jdbcTemplate.queryForList("SELECT page_name FROM application_page ORDER BY id", String.class));
+        savePermissions(account.id(), request.permissions());
         if (account.id().equals(session.getAttribute(AuthApiController.ACCOUNT_ID))) {
             session.setMaxInactiveInterval(request.unlimitedSession() ? -1 : 600);
             if (request.unlimitedSession()) {
