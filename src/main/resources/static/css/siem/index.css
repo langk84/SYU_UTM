@@ -1,0 +1,27 @@
+.filter-panel { padding: 20px; }
+.filter-grid { display: grid; grid-template-columns: 2fr 1fr 1.5fr auto auto; align-items: end; gap: 10px; }
+.filter-grid label { display: flex; flex-direction: column; gap: 7px; color: #59667a; font-size: 10px; font-weight: 700; }
+.filter-grid input, .filter-grid select { height: 39px; padding: 0 11px; border: 1px solid #dbe1e9; border-radius: 7px; background: #fff; outline: none; }
+.filter-grid input:focus, .filter-grid select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(57, 116, 255, .1); }
+.filter-panel > p { margin: 12px 0 0; color: var(--muted); font-size: 10px; }
+.refresh-info { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+.refresh-info strong { min-width: 30px; color: var(--blue); }
+.refresh-info #logCount { margin-left: 8px; }
+.log-title-left, .time-filter { display: flex; align-items: center; gap: 12px; }
+.time-filter { gap: 4px; }
+.time-filter button { padding: 6px 10px; border: 1px solid #dbe1e9; border-radius: 6px; background: #fff; color: #59667a; font-size: 11px; cursor: pointer; }
+.time-filter button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(24, 183, 140, .12); }
+.source-badge, .detection-badge { display: inline-block; padding: 4px 7px; border-radius: 5px; font-size: 9px; font-weight: 750; }
+.source-badge.firewall { background: #eef4ff; color: #315fba; }
+.source-badge.edr { background: #f1edff; color: #6d4fc2; }
+.detection-badge.land { background: #fff0f2; color: #c94050; }
+.detection-badge.drop { background: #fff7e8; color: #a76a0b; }
+.detection-badge.normal { background: #eef2f6; color: #6b7789; }
+.detection-badge.edr { background: #f1edff; color: #6d4fc2; }
+.detection-badge.port_scan, .detection-badge.xmas_scan, .detection-badge.null_scan { background: #fff0f2; color: #c94050; }
+.detection-badge.syn_flood { background: #ffe6e9; color: #a30f28; }
+.detection-badge.smurf, .detection-badge.dns_amplification, .detection-badge.martian { background: #fff7e8; color: #a76a0b; }
+.ip-value { color: #2764d2; font-weight: 700; }
+@media (max-width: 900px) { .filter-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px) { .filter-grid { grid-template-columns: 1fr; } .log-title, .log-title-left { align-items: flex-start; flex-direction: column; gap: 10px; } }

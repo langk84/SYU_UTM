@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYU_UTM | SIEM 통합 로그</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/siem/index.css}">
+<script src="/js/features.js"></script>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
+<main class="page"><section class="notice"><b>화면 준비 완료</b><span>데이터 연동 예정입니다.</span></section>
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">SECURITY INFORMATION & EVENT MANAGEMENT</p>
+            <h1>SIEM 통합 로그</h1>
+            <p>IP를 기준으로 방화벽 패킷과 EDR 차단 로그를 통합하여 조회합니다.</p>
+        </div>
+        <button class="button secondary print-button">화면 출력</button>
+    </section>
+
+    <section class="panel filter-panel">
+        <form id="siemFilterForm" class="filter-grid">
+            <label>IP 검색<input name="ip" placeholder="IP 또는 CIDR (예: 10.0.0.0/24)"></label>
+            <label>로그 구분<select name="source"><option value="">전체</option><option value="FIREWALL">방화벽</option><option value="EDR">EDR</option></select></label>
+            <label>탐지 조건<select name="detection"><option value="">전체 로그</option><option value="LAND">Land 공격</option><option value="PORT_SCAN">포트 스캔 의심</option><option value="SYN_FLOOD">SYN Flood 의심</option><option value="XMAS_SCAN">Xmas 스캔</option><option value="NULL_SCAN">NULL 스캔</option><option value="SMURF">Smurf 공격 의심</option><option value="DNS_AMPLIFICATION">DNS 증폭 의심</option><option value="MARTIAN">비정상 출발지 IP</option><option value="DROP">방화벽 차단</option><option value="EDR">EDR 탐지</option></select></label>
+            <button class="button primary" type="submit">검색</button>
+            <button class="button secondary" id="clearFilter" type="button">초기화</button>
+        </form>
+        <p>조건을 함께 지정하면 AND로 검색됩니다. IP는 정확한 IPv4·IPv6 또는 CIDR을 입력하며, 쉼표로 여러 범위를 함께 검색할 수 있습니다.</p>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title log-title">
+            <div class="log-title-left"><div><h2>IP 기준 통합 로그</h2><p id="lastUpdated">마지막 갱신 준비 중</p></div><div class="time-filter" aria-label="수집 시간 범위"><button type="button" data-hours="24">최근 1일</button><button type="button" data-hours="168">최근 7일</button><button type="button" class="active" data-hours="1">최근 1시간</button></div></div>
+            <div class="refresh-info"><span class="live-dot"></span><span>자동 갱신</span><strong id="refreshCountdown">10초</strong><span id="logCount"></span></div>
+        </div>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>수집 시각</th><th>기준 IP</th><th>로그 구분</th><th>탐지 유형</th><th>출발지</th><th>도착지</th><th>처리 결과</th><th>관련 정책</th></tr></thead>
+                <tbody id="siemRows"></tbody>
+            </table>
+        </div><nav id="siemPagination" class="session-pagination" aria-label="통합 로그 페이지 이동"></nav>
+    </section>
+</main>
+<script th:src="@{/js/common.js?v=2}"></script>
+
+<script>
+document.querySelectorAll('main button, main input, main select, .modal-backdrop input, .modal-backdrop button').forEach(e => { e.disabled = true; e.title = '데이터 연동 예정'; });
+document.querySelectorAll('main tbody').forEach(e => {e.innerHTML='<tr><td colspan="20" class="empty-row">데이터 연동 예정</td></tr>';});
+</script></body>
+</html>
