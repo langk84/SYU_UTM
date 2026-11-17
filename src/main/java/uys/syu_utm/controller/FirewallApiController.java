@@ -187,6 +187,43 @@ public class FirewallApiController {
         }
     }
 
+    @GetMapping("/policies/report")
+    public List<Map<String, Object>> policyReport() {
+        List<Map<String, Object>> policies = policies();
+        List<Map<String, Object>> packets = allPackets();
+        for (Map<String, Object> policy : policies) {
+            long matches = packets.stream().filter(packet -> matches(policy, packet)).count();
+            policy.put("matchedPacketCount", matches);
+        }
+        return policies;
+    }
+
+    private List<Map<String, Object>> allPackets() {
+        return jdbcTemplate.query("""
+                SELECT p.collected_at, p.protocol, p.source_ip, p.source_port,
+                       p.destination_ip, p.destination_port, p.action,
+                       COALESCE(p.related_policy_code || ' ' || p.related_policy_name, '-') AS related_policy
+                FROM firewall_packet p ORDER BY p.collected_at DESC
+                """, this::mapPacket);
+    }
+
+    private Map<String, Object> mapPacket(ResultSet rs, int rowNum) throws SQLException {
+        Map<String, Object> packet = new LinkedHashMap<>();
+        packet.put("collectedAt", timestamp(rs, "collected_at"));
+        packet.put("protocol", rs.getString("protocol"));
+        packet.put("sourceIp", rs.getString("source_ip"));
+        packet.put("sourcePort", valueOrDash(rs.getObject("source_port")));
+        packet.put("destinationIp", rs.getString("destination_ip"));
+        packet.put("destinationPort", valueOrDash(rs.getObject("destination_port")));
+        packet.put("action", rs.getString("action"));
+        packet.put("relatedPolicy", rs.getString("related_policy"));
+        return packet;
+    }
+
+    private void validatePaging(int page, int size) {
+        if (page < 1 || size != 50) throw badRequest("페이지는 1 이상이고 페이지 크기는 50으로 고정됩니다.");
+    }
+
     private ResponseStatusException badRequest(String message) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
