@@ -35,8 +35,22 @@ public class AuthenticationInterceptor implements HandlerInterceptor {
             }
             return false;
         }
-
+        if (!path.startsWith("/api/") && !"/".equals(path) && !hasPagePermission((Long) accountId, path)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "이 페이지에 접근할 권한이 없습니다.");
+            return false;
+        }
         return true;
+    }
+
+    private boolean hasPagePermission(Long accountId, String path) {
+        Integer registered = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM application_page WHERE route_path = ?", Integer.class, path);
+        if (registered == null || registered == 0) return true;
+        Integer allowed = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM account_page_permission ap
+                JOIN application_page p ON p.id = ap.page_id
+                WHERE ap.account_id = ? AND p.route_path = ? AND ap.can_view = TRUE
+                """, Integer.class, accountId, path);
+        return allowed != null && allowed > 0;
     }
 
     private boolean isPublic(String path) {
