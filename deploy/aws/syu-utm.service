@@ -1,0 +1,25 @@
+[Unit]
+Description=SYU UTM Spring Boot Application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=utm
+Group=utm
+WorkingDirectory=/var/lib/syu-utm
+EnvironmentFile=/etc/syu-utm/syu-utm.env
+ExecStart=/usr/bin/java -Xms256m -Xmx768m -Djava.security.egd=file:/dev/urandom -jar /opt/syu-utm/syu-utm.jar --spring.profiles.active=prod
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/syu-utm
+
+[Install]
+WantedBy=multi-user.target
+
