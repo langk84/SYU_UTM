@@ -3,11 +3,8 @@
 <link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/firewall/packets.css}"><script src="/js/features.js"></script>
 </head><body>
 <header th:replace="~{fragments/layout :: header}"></header><th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
-<main class="page"><section class="notice"><b>화면 준비 완료</b><span>데이터 연동 예정입니다.</span></section><section class="page-heading"><div><p class="eyebrow">FIREWALL MANAGEMENT</p><h1>모든 패킷 보기</h1><p>iptables에서 파싱하여 저장한 패킷 정보를 조회합니다.</p></div><button class="button secondary print-button">화면 출력</button></section>
+<main class="page"><section class="page-heading"><div><p class="eyebrow">FIREWALL MANAGEMENT</p><h1>모든 패킷 보기</h1><p>iptables에서 파싱하여 저장한 패킷 정보를 조회합니다.</p></div><button class="button secondary print-button">화면 출력</button></section>
 <section class="panel search-panel"><form class="search-grid" id="packetSearchForm"><label>출발지 IP<input name="sourceIp" placeholder="예: 192.168.0.1"></label><label>출발지 PORT<input name="sourcePort" placeholder="예: 443"></label><label>도착지 IP<input name="destinationIp" placeholder="예: 10.0.0.10"></label><label>도착지 PORT<input name="destinationPort" placeholder="예: 8080"></label><label>처리 결과<select name="action"><option value="">전체</option><option value="ACCEPT">ACCEPT</option><option value="DROP">DROP</option></select></label><button class="button primary">검색</button><button class="button secondary" id="clearSearch" type="button">초기화</button></form><p>비어 있는 조건은 제외되며, 두 개 이상의 조건은 AND로 검색됩니다.</p></section>
 <section class="panel"><div class="panel-title packet-title"><div class="packet-title-left"><h2>패킷 목록</h2><div class="time-filter" aria-label="수집 시간 범위"><button type="button" data-hours="24">최근 1일</button><button type="button" data-hours="168">최근 7일</button><button type="button" class="active" data-hours="1">최근 1시간</button></div></div><span id="packetCount"></span></div><div class="table-scroll"><table><thead><tr><th>수집 시각</th><th>프로토콜</th><th>출발지 IP</th><th>출발지 PORT</th><th>도착지 IP</th><th>도착지 PORT</th><th>처리 결과</th><th>관련 정책</th></tr></thead><tbody id="packetRows"></tbody></table></div><nav id="packetPagination" class="session-pagination" aria-label="패킷 페이지 이동"></nav></section></main>
-<script th:src="@{/js/common.js?v=2}"></script>
-<script>
-document.querySelectorAll('main button, main input, main select, .modal-backdrop input, .modal-backdrop button').forEach(e => { e.disabled = true; e.title = '데이터 연동 예정'; });
-document.querySelectorAll('main tbody').forEach(e => {e.innerHTML='<tr><td colspan="20" class="empty-row">데이터 연동 예정</td></tr>';});
-</script></body></html>
+<script th:src="@{/js/common.js?v=2}"></script><script th:src="@{/js/firewall/packets.js}"></script>
+</body></html>

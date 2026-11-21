@@ -198,6 +198,47 @@ public class FirewallApiController {
         return policies;
     }
 
+    @GetMapping("/packets")
+    public Map<String, Object> packets(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "1") int hours,
+            @RequestParam(defaultValue = "") String sourceIp,
+            @RequestParam(defaultValue = "") String sourcePort,
+            @RequestParam(defaultValue = "") String destinationIp,
+            @RequestParam(defaultValue = "") String destinationPort,
+            @RequestParam(defaultValue = "") String action) {
+        validatePaging(page, size);
+        if (hours != 1 && hours != 24 && hours != 168) throw badRequest("조회 기간이 올바르지 않습니다.");
+        long offset = (long) (page - 1) * size;
+        String where = """
+                WHERE p.collected_at >= DATEADD('HOUR', ?, CURRENT_TIMESTAMP)
+                  AND (? = '' OR p.source_ip LIKE '%' || ? || '%')
+                  AND (? = '' OR CAST(p.source_port AS VARCHAR) LIKE '%' || ? || '%')
+                  AND (? = '' OR p.destination_ip LIKE '%' || ? || '%')
+                  AND (? = '' OR CAST(p.destination_port AS VARCHAR) LIKE '%' || ? || '%')
+                  AND (? = '' OR p.action = ?)
+                """;
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM firewall_packet p " + where,
+                Integer.class, -hours, sourceIp, sourceIp, sourcePort, sourcePort, destinationIp, destinationIp,
+                destinationPort, destinationPort, action, action);
+        List<Map<String, Object>> items = jdbcTemplate.query("""
+                SELECT p.collected_at, p.protocol, p.source_ip, p.source_port,
+                       p.destination_ip, p.destination_port, p.action,
+                       COALESCE(p.related_policy_code || ' ' || p.related_policy_name, '-') AS related_policy
+                FROM firewall_packet p
+                """ + where + """
+                ORDER BY p.collected_at DESC
+                LIMIT ? OFFSET ?
+                """, this::mapPacket, -hours, sourceIp, sourceIp, sourcePort, sourcePort, destinationIp, destinationIp,
+                destinationPort, destinationPort, action, action, size, offset);
+        return Map.of("items", items, "total", total == null ? 0 : total, "page", page, "size", size);
+    }
+
+    public List<Map<String, Object>> packets() {
+        return allPackets();
+    }
+
     private List<Map<String, Object>> allPackets() {
         return jdbcTemplate.query("""
                 SELECT p.collected_at, p.protocol, p.source_ip, p.source_port,
