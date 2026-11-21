@@ -58,7 +58,7 @@ class SnapshotFlowTests {
         assertThat(auth.me(request.getSession())).containsEntry("username","snapshot-user");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM administrator_session WHERE account_id=(SELECT id FROM administrator_account WHERE username='snapshot-user')",Integer.class)).isEqualTo(true?1:0);
         assertThat(db.queryForObject("SELECT COUNT(*) FROM login_history WHERE attempted_username='snapshot-user'",Integer.class)).isEqualTo(true?1:0);
-        assertThat(created.get("sessionLimit")).isEqualTo(false?2:1);
+        assertThat(created.get("sessionLimit")).isEqualTo(true?2:1);
     }
 
     @Test void edrEnrollmentHeartbeatAndDetectionHaveACompleteServerPath() {
@@ -80,11 +80,11 @@ class SnapshotFlowTests {
         var mvc=MockMvcBuilders.webAppContextSetup(context).build();
         Map<String,Boolean> expected=Map.ofEntries(
             Map.entry("/api/accounts/access-history",true),
-            Map.entry("/api/firewall/packets",false),
+            Map.entry("/api/firewall/packets",true),
             Map.entry("/api/firewall/policies/report",true),
             Map.entry("/api/edr/policies",true),
-            Map.entry("/api/edr/sessions",false),
-            Map.entry("/api/siem/logs",false),
+            Map.entry("/api/edr/sessions",true),
+            Map.entry("/api/siem/logs",true),
             Map.entry("/api/print-logs",false));
         var patterns=context.getBean(RequestMappingHandlerMapping.class).getHandlerMethods().keySet().stream().flatMap(m->m.getPatternValues().stream()).toList();
         for(var e:expected.entrySet()) {
@@ -101,8 +101,8 @@ class SnapshotFlowTests {
         assertThat(data.containsKey("latestFirewallPolicy")).isEqualTo(true);
         assertThat(data.containsKey("latestEdrPolicy")).isEqualTo(true);
         assertThat(data.containsKey("accounts")).isEqualTo(true);
-        assertThat(data.containsKey("loginHistory")).isEqualTo(false);
-        assertThat(data.containsKey("blockedSessions")).isEqualTo(false);
+        assertThat(data.containsKey("loginHistory")).isEqualTo(true);
+        assertThat(data.containsKey("blockedSessions")).isEqualTo(true);
         assertThat(data.containsKey("validSessionCount")).isEqualTo(false);
         assertThat(data.containsKey("packetSeries")).isEqualTo(false);
     }

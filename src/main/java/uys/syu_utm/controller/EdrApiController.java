@@ -293,6 +293,36 @@ public class EdrApiController {
         }
     }
 
+    @GetMapping("/sessions")
+    public Map<String, Object> sessions(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "1") int hours) {
+        if (page < 1) throw badRequest("페이지는 1 이상이어야 합니다.");
+        if (size != 50) throw badRequest("페이지 크기는 50으로 고정됩니다.");
+        if (hours != 1 && hours != 24 && hours != 168) {
+            throw badRequest("조회 기간은 1시간, 1일 또는 7일이어야 합니다.");
+        }
+        long offset = ((long) page - 1) * size;
+        Integer total = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                FROM edr_block_session s
+                WHERE s.collected_at >= DATEADD('HOUR', ?, CURRENT_TIMESTAMP)
+                """, Integer.class, -hours);
+        List<Map<String, Object>> items = jdbcTemplate.query("""
+                SELECT s.collected_at, s.endpoint_ip, s.related_policy_code, s.related_policy_name
+                FROM edr_block_session s
+                WHERE s.collected_at >= DATEADD('HOUR', ?, CURRENT_TIMESTAMP)
+                ORDER BY s.collected_at DESC, s.id DESC
+                LIMIT ? OFFSET ?
+                """, (rs, rowNum) -> Map.of(
+                "collectedAt", rs.getObject("collected_at").toString(),
+                "ip", rs.getString("endpoint_ip"),
+                "relatedPolicy", rs.getString("related_policy_code") + " " + rs.getString("related_policy_name")),
+                -hours, size, offset);
+        return Map.of("items", items, "total", total == null ? 0 : total, "page", page, "size", size);
+    }
+
     private Map<String, Object> findPolicy(String code) {
         return jdbcTemplate.query("""
                 SELECT policy_code, policy_name, policy_type, registry_path, registry_value_name,
