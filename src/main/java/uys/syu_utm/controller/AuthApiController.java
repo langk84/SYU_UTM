@@ -88,6 +88,15 @@ public class AuthApiController {
             existingSession.invalidate();
         }
         jdbcTemplate.update("DELETE FROM administrator_session WHERE expires_at <= CURRENT_TIMESTAMP OR revoked_at IS NOT NULL");
+        Integer activeSessions = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM administrator_session
+                WHERE account_id = ? AND revoked_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+                """, Integer.class, account.id());
+        if (activeSessions != null && activeSessions >= account.sessionLimit()) {
+            recordLogin(account.id(), account.username(), clientIp, false, "SESSION_LIMIT");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "허용된 동시접속 세션 수를 초과했습니다.");
+        }
+
         HttpSession session = request.getSession(true);
         session.setMaxInactiveInterval(account.unlimitedSession() ? -1 : SESSION_SECONDS);
         session.setAttribute(ACCOUNT_ID, account.id());
