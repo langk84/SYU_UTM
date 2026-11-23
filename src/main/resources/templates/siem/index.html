@@ -11,7 +11,7 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
-<main class="page"><section class="notice"><b>화면 준비 완료</b><span>데이터 연동 예정입니다.</span></section>
+<main class="page">
     <section class="page-heading">
         <div>
             <p class="eyebrow">SECURITY INFORMATION & EVENT MANAGEMENT</p>
@@ -46,9 +46,6 @@
     </section>
 </main>
 <script th:src="@{/js/common.js?v=2}"></script>
-
-<script>
-document.querySelectorAll('main button, main input, main select, .modal-backdrop input, .modal-backdrop button').forEach(e => { e.disabled = true; e.title = '데이터 연동 예정'; });
-document.querySelectorAll('main tbody').forEach(e => {e.innerHTML='<tr><td colspan="20" class="empty-row">데이터 연동 예정</td></tr>';});
-</script></body>
+<script th:src="@{/js/siem/index.js}"></script>
+</body>
 </html>
