@@ -20,7 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController                 // 반환값을 뷰가 아닌 JSON 응답 본문으로 직렬화
 @RequestMapping("/api/siem")    // 이 컨트롤러의 공통 URL 접두사
 public class SiemApiController {
-     private static final List<String> DETECTIONS = List.of("UNCLASSIFIED", "EDR");
+    // 서버가 허용하는 탐지 조건 값 목록 (HTML 탐지 조건 드롭다운 값과 대응)
+    private static final List<String> DETECTIONS = List.of(
+            "LAND", "PORT_SCAN", "SYN_FLOOD", "XMAS_SCAN", "NULL_SCAN", "SMURF",
+            "DNS_AMPLIFICATION", "MARTIAN", "DROP", "NORMAL", "EDR");
 
     // 두 로그 테이블을 같은 컬럼 구조로 맞춰 UNION ALL로 합치는 기본 SQL.
     // 각 SELECT의 ? 에는 "-조회시간"이 들어가 '현재 - N시간' 이후 로그만 가져온다. (H2 DATEADD 문법)
@@ -29,7 +32,33 @@ public class SiemApiController {
                    p.source_ip || ':' || COALESCE(CAST(p.source_port AS VARCHAR), '-') AS from_value,
                    p.destination_ip || ':' || COALESCE(CAST(p.destination_port AS VARCHAR), '-') AS to_value,
                    p.source_ip || ' ' || p.destination_ip AS searchable_ips, 'FIREWALL' AS source,
-                   'UNCLASSIFIED' AS detection,
+                   CASE
+                       WHEN p.source_ip = p.destination_ip THEN 'LAND'
+                       WHEN p.source_ip IN ('0.0.0.0', '255.255.255.255')
+                           OR p.source_ip LIKE '127.%' OR p.source_ip LIKE '224.%'
+                           OR p.source_ip LIKE '239.%' THEN 'MARTIAN'
+                       WHEN p.protocol = 'ICMP' AND p.destination_ip = '255.255.255.255' THEN 'SMURF'
+                       WHEN p.protocol = 'UDP' AND p.source_port = 53
+                           AND p.destination_port >= 1024 THEN 'DNS_AMPLIFICATION'
+                       WHEN p.protocol = 'TCP' AND COALESCE(p.tcp_flags, '') LIKE '%SYN%'
+                           AND COALESCE(p.tcp_flags, '') NOT LIKE '%ACK%'
+                           AND (SELECT COUNT(*) FROM firewall_packet f
+                                WHERE f.source_ip = p.source_ip AND f.destination_ip = p.destination_ip
+                                  AND f.protocol = 'TCP' AND COALESCE(f.tcp_flags, '') LIKE '%SYN%'
+                                  AND COALESCE(f.tcp_flags, '') NOT LIKE '%ACK%'
+                                  AND f.collected_at BETWEEN DATEADD('SECOND', -60, p.collected_at)
+                                                         AND p.collected_at) >= 100 THEN 'SYN_FLOOD'
+                       WHEN p.protocol = 'TCP' AND COALESCE(p.tcp_flags, '') LIKE '%FIN%'
+                           AND COALESCE(p.tcp_flags, '') LIKE '%PSH%'
+                           AND COALESCE(p.tcp_flags, '') LIKE '%URG%' THEN 'XMAS_SCAN'
+                       WHEN p.protocol = 'TCP' AND COALESCE(p.tcp_flags, '') = '' THEN 'NULL_SCAN'
+                       WHEN (SELECT COUNT(DISTINCT f.destination_port) FROM firewall_packet f
+                             WHERE f.source_ip = p.source_ip
+                               AND f.collected_at BETWEEN DATEADD('SECOND', -60, p.collected_at)
+                                                      AND p.collected_at) >= 10 THEN 'PORT_SCAN'
+                       WHEN p.action IN ('DROP', 'REJECT') THEN 'DROP'
+                       ELSE 'NORMAL'
+                   END AS detection,
                    p.action, COALESCE(p.related_policy_code || ' ' || p.related_policy_name, '-') AS related_policy
             FROM firewall_packet p WHERE p.collected_at >= DATEADD('HOUR', ?, CURRENT_TIMESTAMP)
             UNION ALL
@@ -45,6 +74,18 @@ public class SiemApiController {
     //   to_value       : "도착지IP:포트"
     //   searchable_ips : "출발지IP 도착지IP" → IP 검색 시 둘 중 하나만 맞아도 매칭
     //   related_policy : "정책코드 정책이름", 정책이 없으면 "-"
+    //   detection      : CASE 문으로 탐지 유형 판정 (위에서부터 처음 맞는 조건 하나만 적용)
+    //     LAND              - 출발지 IP = 도착지 IP
+    //     MARTIAN           - 출발지가 0.0.0.0, 255.255.255.255, 127.x, 224.x, 239.x (비정상 출발지)
+    //     SMURF             - ICMP이고 도착지가 브로드캐스트(255.255.255.255)
+    //     DNS_AMPLIFICATION - UDP, 출발지 포트 53, 도착지 포트 1024 이상 (DNS 응답 증폭)
+    //     SYN_FLOOD         - SYN(ACK 없음) 패킷이 같은 출발지→도착지로 60초 안에 100개 이상
+    //     XMAS_SCAN         - TCP 플래그에 FIN·PSH·URG가 모두 있음
+    //     NULL_SCAN         - TCP인데 플래그가 비어 있음
+    //     PORT_SCAN         - 같은 출발지가 60초 안에 서로 다른 도착지 포트 10개 이상 접근
+    //     DROP              - 위 공격이 아니고 action이 DROP 또는 REJECT
+    //     NORMAL            - 그 외 일반 패킷
+    //   ※ SYN_FLOOD, PORT_SCAN은 행마다 서브쿼리로 firewall_packet을 다시 세므로 데이터가 많으면 느려질 수 있음
     // [EDR 쪽 컬럼]
     //   단말 IP(endpoint_ip)를 ip/from/검색대상으로 사용, 도착지는 "-", 처리결과는 항상 BLOCK
 
@@ -64,7 +105,7 @@ public class SiemApiController {
             @RequestParam(defaultValue = "1") int hours,//조회 기간 (1 / 24 / 168 시간)
             @RequestParam(defaultValue = "") String ip,
             @RequestParam(defaultValue = "") String source,//로그 구분 (""=전체, FIREWALL, EDR)
-            @RequestParam(defaultValue = "") String detection) {//탐지 조건 (""=전체, UNCLASSIFIED, EDR)
+            @RequestParam(defaultValue = "") String detection) {//탐지 조건 (""=전체, LAND·PORT_SCAN 등 탐지 유형, DROP, NORMAL, EDR)
         // 1) 파라미터 검증 (잘못되면 400 Bad Request)
         validateFilters(page, size, hours, source, detection);
 
@@ -120,7 +161,7 @@ public class SiemApiController {
                 "collectedAt", rs.getObject("collected_at").toString(), // 수집 시각 (문자열로 전송)
                 "ip", rs.getString("ip"),                               // 기준 IP
                 "source", rs.getString("source"),                       // FIREWALL / EDR
-                "detection", rs.getString("detection"),                 // UNCLASSIFIED / EDR
+                "detection", rs.getString("detection"),                 // 탐지 유형 (LAND, PORT_SCAN ... / DROP / NORMAL / EDR)
                 "from", rs.getString("from_value"),                     // 출발지
                 "to", rs.getString("to_value"),                         // 도착지
                 "action", rs.getString("action"),                       // 처리 결과 (ACCEPT/DROP/BLOCK)
