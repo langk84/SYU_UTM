@@ -6,12 +6,11 @@
     const lastUpdated = document.getElementById('lastUpdated');
     const timeButtons = [...document.querySelectorAll('.time-filter button')];
     countdown.textContent='수동 갱신';
-    form.elements.detection.disabled=true;form.elements.detection.title='탐지 조건 연동 예정';
     let selectedHours = 1;
     let currentPage = 1;
     let secondsUntilRefresh = 10;
     function detectionLabel(type) {
-        return { UNCLASSIFIED:'미분류', LAND: 'Land 공격', PORT_SCAN: '포트 스캔 의심', SYN_FLOOD: 'SYN Flood 의심', XMAS_SCAN: 'Xmas 스캔', NULL_SCAN: 'NULL 스캔', SMURF: 'Smurf 공격 의심', DNS_AMPLIFICATION: 'DNS 증폭 의심', MARTIAN: '비정상 출발지 IP', DROP: '차단 패킷', NORMAL: '일반 패킷', EDR: 'EDR 탐지' }[type] || type;
+        return { LAND: 'Land 공격', PORT_SCAN: '포트 스캔 의심', SYN_FLOOD: 'SYN Flood 의심', XMAS_SCAN: 'Xmas 스캔', NULL_SCAN: 'NULL 스캔', SMURF: 'Smurf 공격 의심', DNS_AMPLIFICATION: 'DNS 증폭 의심', MARTIAN: '비정상 출발지 IP', DROP: '차단 패킷', NORMAL: '일반 패킷', EDR: 'EDR 탐지' }[type] || type;
     }
 
     function render(data) {
