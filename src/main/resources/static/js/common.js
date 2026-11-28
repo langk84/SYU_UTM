@@ -90,7 +90,7 @@
     document.getElementById('logoutButton')?.addEventListener('click', async () => {
         try { await request('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/login'; }
     });
-    document.querySelectorAll('.print-button').forEach(button => {button.disabled = true;button.title='출력 연동 예정';});
+    document.querySelectorAll('.print-button').forEach(button => button.addEventListener('click', () => window.print()));
     setInterval(() => {
         if (!utmFeatures.sessions || remainingSeconds < 0) return;
         remainingSeconds = Math.max(0, remainingSeconds - 1);

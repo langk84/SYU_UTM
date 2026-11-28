@@ -103,7 +103,7 @@ class SnapshotFlowTests {
         assertThat(data.containsKey("accounts")).isEqualTo(true);
         assertThat(data.containsKey("loginHistory")).isEqualTo(true);
         assertThat(data.containsKey("blockedSessions")).isEqualTo(true);
-        assertThat(data.containsKey("validSessionCount")).isEqualTo(false);
+        assertThat(data.containsKey("validSessionCount")).isEqualTo(true);
         assertThat(data.containsKey("packetSeries")).isEqualTo(false);
     }
 
