@@ -11,7 +11,7 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
-<main class="page"><section class="notice"><b>화면 준비 완료</b><span>데이터 연동 예정입니다.</span></section>
+<main class="page">
     <section class="page-heading">
         <div><p class="eyebrow">ACCOUNT & ACCESS MANAGEMENT</p><h1>출력 로그</h1><p>화면 출력 버튼을 누른 계정과 시각, 접속 IP를 확인합니다.</p></div>
         <button class="button secondary print-button">화면 출력</button>
@@ -22,9 +22,22 @@
     </section>
 </main>
 <script th:src="@{/js/common.js?v=2}"></script>
-
 <script>
-document.querySelectorAll('main button, main input, main select, .modal-backdrop input, .modal-backdrop button').forEach(e => { e.disabled = true; e.title = '데이터 연동 예정'; });
-document.querySelectorAll('main tbody').forEach(e => {e.innerHTML='<tr><td colspan="20" class="empty-row">데이터 연동 예정</td></tr>';});
-</script></body>
+    (async () => {
+        const { escapeHtml } = utmUi;
+        try {
+            async function load(page = 1) {
+                const data = await utmApi.request(`/api/print-logs?page=${page}&size=50`);
+                document.getElementById('printLogCount').textContent = `총 ${data.total}건`;
+                document.getElementById('printLogRows').innerHTML = data.items.length
+                    ? data.items.map((log) => `<tr><td>${new Date(log.printedAt).toLocaleString('ko-KR')}</td><td>${escapeHtml(log.username)}</td><td>${escapeHtml(log.ip)}</td><td>${escapeHtml(log.pagePath)}</td></tr>`).join('')
+                : '<tr><td class="empty-row" colspan="4">출력 이력이 없습니다.</td></tr>';
+                utmUi.renderPagination(document.getElementById('printLogPagination'),
+                    data.page, Math.ceil(data.total / data.size), load);
+            }
+            await load();
+        } catch (error) { utmUi.showToast(error.message, 'error'); }
+    })();
+</script>
+</body>
 </html>
