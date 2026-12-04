@@ -1,0 +1,46 @@
+name: Build and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test and build
+        run: |
+          chmod +x gradlew
+          ./gradlew test bootJar --no-daemon
+      - name: Deploy tested JAR
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?Missing host}" "${DEPLOY_USER:?Missing user}" "${DEPLOY_SSH_KEY:?Missing key}" "${DEPLOY_KNOWN_HOSTS:?Missing known hosts}"
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$DEPLOY_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/id_ed25519' EXIT
+          JAR=$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*-plain.jar' -print -quit)
+          test -n "$JAR"
+          SHA=$(sha256sum "$JAR" | cut -d ' ' -f 1)
+          scp -o BatchMode=yes "$JAR" "$DEPLOY_USER@$DEPLOY_HOST:/tmp/syu-utm-deploy.jar"
+          scp -o BatchMode=yes src/main/resources/deploy/aws/deploy-frontend.sh "$DEPLOY_USER@$DEPLOY_HOST:/tmp/syu-utm-deploy.sh"
+          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" "sudo -n sh /tmp/syu-utm-deploy.sh '$SHA' /tmp/syu-utm-deploy.jar"
