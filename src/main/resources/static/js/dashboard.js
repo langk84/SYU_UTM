@@ -22,7 +22,6 @@
     draw();
 
     function renderLive(data) {
-        data.packetSeries = data.packetSeries || [];
         const series = Array.isArray(data.packetSeries) ? data.packetSeries : [];
         values = series.length ? series.map((point) => Number(point.pps || 0)) : Array(10).fill(0);
         const current = values.length ? values[values.length - 1] : 0;
@@ -30,7 +29,6 @@
         document.getElementById('packetValue').textContent = current.toLocaleString('ko-KR');
         document.getElementById('packetTotal').textContent = `${total.toLocaleString('ko-KR')} packets`;
         draw();
-        if(!utmFeatures.packetSeries){document.getElementById('packetValue').textContent='—';document.getElementById('packetTotal').textContent='연동 예정';}
 
         document.getElementById('deviceTotal').textContent = data.deviceSummary?.total || 0;
         document.getElementById('deviceWarning').textContent = data.deviceSummary?.warning || 0;
@@ -52,24 +50,14 @@
     }
 
     utmApi.request('/api/dashboard').then((data) => {
-        data = {accounts:[],latestFirewallPolicy:{},latestEdrPolicy:{},blockedSessions:[],loginHistory:[],validSessionCount:0,...data};
         document.getElementById('adminCount').textContent = data.accounts.length;
-        document.getElementById('adminList').innerHTML = data.accounts.map((account) => `<p><b>${account.username}</b><em class="${account.active ? 'online' : ''}">${account.active ? '사용 중' : '중지'}</em></p>`).join('');
+        document.getElementById('adminList').innerHTML = data.accounts.map((account) => `<p><b>${utmUi.escapeHtml(account.username)}</b><em class="${account.active ? 'online' : ''}">${account.active ? '사용 중' : '중지'}</em></p>`).join('');
         setPolicy('Firewall', data.latestFirewallPolicy);
         setPolicy('Edr', data.latestEdrPolicy);
-        document.getElementById('blockedSessionList').innerHTML = data.blockedSessions.map((item) => `<p><b>${item.label}</b><span>${item.source} · ${new Date(item.time).toLocaleTimeString('ko-KR')}</span></p>`).join('');
-        document.getElementById('loginHistoryList').innerHTML = data.loginHistory.map((item) => `<p><b>${item.username}</b><span>로그인 ${item.success ? '성공' : '실패'} · ${new Date(item.time).toLocaleTimeString('ko-KR')}</span></p>`).join('');
+        document.getElementById('blockedSessionList').innerHTML = data.blockedSessions.map((item) => `<p><b>${utmUi.escapeHtml(item.label)}</b><span>${utmUi.escapeHtml(item.source)} · ${new Date(item.time).toLocaleTimeString('ko-KR')}</span></p>`).join('');
+        document.getElementById('loginHistoryList').innerHTML = data.loginHistory.map((item) => `<p><b>${utmUi.escapeHtml(item.username)}</b><span>로그인 ${item.success ? '성공' : '실패'} · ${new Date(item.time).toLocaleTimeString('ko-KR')}</span></p>`).join('');
         renderLive(data);
-        document.getElementById('validSessionCount').textContent = utmFeatures.validSessionCount ? data.validSessionCount : '—';
-        const pending = {latestFirewallPolicy:'latestFirewallName',latestEdrPolicy:'latestEdrName',accounts:'adminList',loginHistory:'loginHistoryList',blockedSessions:'blockedSessionList',validSessionCount:'validSessionCount',packetSeries:'packetValue'};
-        for (const [key,id] of Object.entries(pending)) if(!utmFeatures[key]) {
-            const card=document.getElementById(id).closest('article');
-            const note=document.createElement('p');note.className='feature-note';note.textContent='데이터 연동 예정';card.append(note);
-            if(key==='latestFirewallPolicy')document.getElementById('latestFirewallStatus').textContent='—';
-            if(key==='latestEdrPolicy')document.getElementById('latestEdrStatus').textContent='—';
-            if(key==='accounts')document.getElementById('adminCount').textContent='—';
-            if(key==='validSessionCount')card.querySelector('p.ok').textContent='';
-        }
+        document.getElementById('validSessionCount').textContent = data.validSessionCount;
     }).catch((error) => utmUi.showToast(error.message, 'error'));
 
     setInterval(() => {

@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
 if ([string]::IsNullOrWhiteSpace($localAppData)) { $localAppData = $env:LOCALAPPDATA }
 if ([string]::IsNullOrWhiteSpace($localAppData)) { throw 'Cannot resolve LocalAppData.' }
-$credentialPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'data\edr-credential.dpapi'
+$credentialPath = Join-Path $localAppData 'SYU_UTM\edr-credential.dpapi'
 
 if (-not (Test-Path -LiteralPath $credentialPath -PathType Leaf)) {
     Write-Host 'No device credential exists for the current Windows user.'

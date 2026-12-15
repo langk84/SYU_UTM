@@ -1,9 +1,50 @@
-.gradle/
+HELP.md
+.gradle
+.gradle-local/
 build/
-data/
-.idea/
+__pycache__/
+*.pyc
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
 
-*.dpapi
-/edr-agent/data/
-**/edr-health.json
-**/edr-startup-diagnostic.json
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Local database ###
+data/*.db
+
+### Local EDR credentials and runtime state ###
+/edr-agent/**/*.dpapi
+/edr-agent/**/edr-health.json
+/edr-agent/**/edr-startup-diagnostic.json
+
+/edr-agent.zip

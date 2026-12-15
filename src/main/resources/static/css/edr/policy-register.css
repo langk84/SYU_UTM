@@ -9,4 +9,8 @@
 .modal label { display: flex; flex-direction: column; gap: 7px; color: #59667a; font-size: 10px; font-weight: 700; }.modal input, .modal select { height: 40px; padding: 0 11px; border: 1px solid #dbe1e9; border-radius: 7px; background: #fff; }.modal-actions { margin-top: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }.existence-check { margin-right: auto; flex-direction: row !important; align-items: center; }.existence-check input { width: 15px; height: 15px; }
 .comparison-field { margin-top: 14px; }
 .type-badge.registry { background: #eef1ff; color: #5d61c8; }.type-badge.file { background: #eef7ff; color: #2670b8; }.type-badge.process { background: #fff0f2; color: #c94050; }
+.type-badge.startup { background: #fff4e5; color: #9a5b13; }
+.type-badge.firewall { background: #e8f7f4; color: #167664; }
+.type-badge.share { background: #f0f7e6; color: #55751e; }
+.type-badge.clipboard { background: #f9edfc; color: #9345a4; }
 @media (max-width: 700px) { .base-fields, .horizontal-fields { grid-template-columns: 1fr; }.bottom-action { position: sticky; bottom: 0; padding: 12px; background: var(--bg); } }

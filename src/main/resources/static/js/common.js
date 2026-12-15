@@ -55,7 +55,6 @@
         const label = document.getElementById('sessionTimerLabel');
         const extendButton = document.getElementById('extendSession');
         if (!timer) return;
-        if (!utmFeatures.sessions) { timer.textContent = '로그인됨'; if(label) label.textContent = '접속 상태'; if(extendButton) {extendButton.disabled=true;extendButton.title='세션 연장 연동 예정';} return; }
         if (remainingSeconds < 0) {
             timer.textContent = '무제한';
             timer.classList.remove('timer-warning');
@@ -90,9 +89,26 @@
     document.getElementById('logoutButton')?.addEventListener('click', async () => {
         try { await request('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/login'; }
     });
-    document.querySelectorAll('.print-button').forEach(button => button.addEventListener('click', () => window.print()));
+    document.querySelectorAll('.print-button').forEach((button) => button.addEventListener('click', async () => {
+        try {
+            const printLog = await request('/api/print-logs', {
+                method: 'POST',
+                body: JSON.stringify({ pagePath: window.location.pathname })
+            });
+            let metadata = document.getElementById('printMetadata');
+            if (!metadata) {
+                metadata = document.createElement('div');
+                metadata.id = 'printMetadata';
+                document.body.appendChild(metadata);
+            }
+            metadata.innerHTML = `<strong>아이디: ${escapeHtml(printLog.username)}</strong><span>IP: ${escapeHtml(printLog.ip)}</span><span>출력 시간: ${escapeHtml(new Date(printLog.printedAt).toLocaleString('ko-KR'))}</span>`;
+            window.print();
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }));
     setInterval(() => {
-        if (!utmFeatures.sessions || remainingSeconds < 0) return;
+        if (remainingSeconds < 0) return;
         remainingSeconds = Math.max(0, remainingSeconds - 1);
         renderTimer();
         if (remainingSeconds === 0) window.location.href = '/login';

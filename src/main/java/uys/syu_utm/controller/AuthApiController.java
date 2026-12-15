@@ -64,6 +64,10 @@ public class AuthApiController {
             recordLogin(account == null ? null : account.id(), login.username(), clientIp, false, "INVALID_CREDENTIALS");
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
+        if (account.passwordExpiresAt().isBefore(OffsetDateTime.now())) {
+            recordLogin(account.id(), account.username(), clientIp, false, "PASSWORD_EXPIRED");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "비밀번호 사용기한이 만료되었습니다.");
+        }
         if (!account.otpEnrolled() && !totpService.verify(account.otpSecret(), login.otp())) {
             String setupUri = otpSetupUri(account.username(), account.otpSecret());
             return Map.of(
@@ -82,9 +86,12 @@ public class AuthApiController {
         }
 
         HttpSession existingSession = request.getSession(false);
-        if (existingSession != null && existingSession.getAttribute(DB_SESSION_ID) != null) {
-            jdbcTemplate.update("UPDATE administrator_session SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?",
-                    existingSession.getAttribute(DB_SESSION_ID));
+        if (existingSession != null) {
+            if (existingSession.getAttribute(DB_SESSION_ID) != null) {
+                jdbcTemplate.update("UPDATE administrator_session SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?",
+                        existingSession.getAttribute(DB_SESSION_ID));
+            }
+            // Always issue a fresh session ID at login (prevents session fixation).
             existingSession.invalidate();
         }
         jdbcTemplate.update("DELETE FROM administrator_session WHERE expires_at <= CURRENT_TIMESTAMP OR revoked_at IS NOT NULL");

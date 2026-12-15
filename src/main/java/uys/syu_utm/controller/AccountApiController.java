@@ -70,7 +70,7 @@ public class AccountApiController {
                      password_expires_at, otp_secret, otp_enrolled, active, version)
                 VALUES (?, ?, ?, ?, ?, ?, ?, FALSE, TRUE, 0)
                 """, request.username().trim(), passwordService.hash(request.password()), request.sessionLimit(),
-                request.unlimitedSession(), now, now.plusDays(36500), otpSecret);
+                request.unlimitedSession(), now, now.plusDays(request.passwordDays()), otpSecret);
         Long accountId = jdbcTemplate.queryForObject(
                 "SELECT id FROM administrator_account WHERE username = ?", Long.class, request.username().trim());
         for (String permission : request.permissions()) {
@@ -99,13 +99,13 @@ public class AccountApiController {
                         updated_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND version = ?
                     """, passwordService.hash(request.password()), request.sessionLimit(), request.unlimitedSession(), now,
-                    now.plusDays(36500), account.id(), request.version());
+                    now.plusDays(request.passwordDays()), account.id(), request.version());
         } else {
             changed = jdbcTemplate.update("""
                     UPDATE administrator_account SET max_concurrent_sessions = ?, unlimited_session = ?, password_expires_at = ?,
                         version = version + 1, updated_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND version = ?
-                    """, request.sessionLimit(), request.unlimitedSession(), now.plusDays(36500), account.id(), request.version());
+                    """, request.sessionLimit(), request.unlimitedSession(), now.plusDays(request.passwordDays()), account.id(), request.version());
         }
         if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "계정 정보가 다른 화면에서 변경되었습니다.");
         jdbcTemplate.update("DELETE FROM account_page_permission WHERE account_id = ?", account.id());

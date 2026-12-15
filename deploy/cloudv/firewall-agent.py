@@ -23,10 +23,6 @@ NORMAL_LOGS_PER_SECOND = max(0, min(60, int(os.getenv("UTM_FIREWALL_NORMAL_LOGS_
 NORMAL_LOG_BURST = max(1, min(120, int(os.getenv("UTM_FIREWALL_NORMAL_LOG_BURST", "5"))))
 EDR_CONTROL_PORT = int(os.getenv("UTM_EDR_CONTROL_PORT", "8443"))
 DEVICE_NAME = os.getenv("UTM_FIREWALL_DEVICE_NAME", "UTM-AWS-SERVER")
-PROTECTED_TCP_PORTS = [
-    int(value) for value in os.getenv("UTM_FIREWALL_PROTECTED_TCP_PORTS", "").split(",")
-    if value.strip().isdigit()
-]
 
 
 def detect_ip():
@@ -149,7 +145,11 @@ def apply_policies(policies):
     existing = run_iptables("-S", HOOK).stdout.splitlines()
     if any(line not in {"-P INPUT ACCEPT", "-A INPUT -j SYU_UTM"} for line in existing):
         raise ValueError("Other INPUT rules detected; refusing to override their verdicts")
-    rules = [["-A", CHAIN, "-i", "lo", "-j", "RETURN"]]
+    rules = [["-A", CHAIN, "-i", "lo", "-j", "RETURN"],
+             # Replies to connections this server opened (DNS, NTP, certificate renewal).
+             # Inbound flows stay in the ORIGINAL direction, so policies still cut them.
+             ["-A", CHAIN, "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED",
+              "--ctdir", "REPLY", "-j", "ACCEPT"]]
     def accept(match, sample_log=False):
         if sample_log and NORMAL_LOGS_PER_SECOND > 0:
             rules.append(["-A", CHAIN, *match, "-m", "limit", "--limit",
@@ -157,10 +157,8 @@ def apply_policies(policies):
                           str(NORMAL_LOG_BURST), "-j", "LOG", "--log-prefix",
                           "SYUUTM|NONE|ACCEPT|"])
         rules.append(["-A", CHAIN, *match, "-j", "ACCEPT"])
-    for port in PROTECTED_TCP_PORTS:
-        if not 1 <= port <= 65535:
-            raise ValueError("Invalid protected port")
-        accept(["-p", "tcp", "--dport", str(port)], sample_log=True)
+    # No built-in port exceptions: administrator policies decide every port,
+    # including SSH (22), web (443) and ACME (80).
     for policy in policies:
         rules.extend(policy_rules(policy))
     # Evaluate policies before established connections so a newly activated

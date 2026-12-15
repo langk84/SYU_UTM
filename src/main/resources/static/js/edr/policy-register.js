@@ -38,11 +38,11 @@
         const deleteButton = document.getElementById('deletePolicy');
         deleteButton.disabled = !selected.size;
         deleteButton.textContent = `정책 삭제 (${selected.size})`;
-        commitButton.disabled = !utmFeatures.edrRegister || !dirty;
+        commitButton.disabled = !dirty;
         selectAll.checked = policies.length > 0 && selected.size === policies.length;
         rows.innerHTML = policies.map((policy) => {
             const target = policy.type === 'registry' ? `${policy.regPath} / ${policy.valueName}`
-                : policy.type === 'process' ? policy.processName : policy.type === 'file' ? policy.filePath : typeLabels[policy.type];
+                : policy.type === 'process' ? policy.processName : typeLabels[policy.type] || policy.filePath;
             const mode = policy.comparisonMode === 'contains' ? '포함' : '일치';
             const inspection = policy.type === 'process'
                 ? `${policy.responseAction === 'terminate' ? '탐지 후 종료' : '탐지만'}${policy.processPath ? ` · ${policy.processPath}` : ''}`
@@ -58,7 +58,6 @@
     }
 
     async function load() {
-        if (!utmFeatures.edrRegister) { render(); return; }
         const [savedPolicies, savedRevision] = await Promise.all([
             utmApi.request('/api/edr/policies'),
             utmApi.request('/api/edr/policies/revision')
@@ -132,7 +131,6 @@
         utmUi.showToast('선택한 EDR 정책을 적용 대기 목록에서 삭제했습니다.');
     });
     commitButton.addEventListener('click', async () => {
-        if (!utmFeatures.edrRegister) return;
         commitButton.disabled = true;
         try {
             const saved = await utmApi.request('/api/edr/policies/commit', {

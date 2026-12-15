@@ -33,7 +33,6 @@ public class FirewallAgentApiController {
     private static final String TOKEN_HEADER = "X-Firewall-Agent-Token";
     private static final List<String> PROTOCOLS = List.of("TCP", "UDP", "ICMP", "OTHER");
     private static final List<String> ACTIONS = List.of("ACCEPT", "DROP", "REJECT");
-
     private final JdbcTemplate jdbcTemplate;
     private final String agentToken;
 
@@ -54,8 +53,8 @@ public class FirewallAgentApiController {
                        managed_by
                 FROM firewall_policy
                 WHERE active = TRUE
-                ORDER BY priority, id
-                """, (rs, rowNum) -> {
+                ORDER BY
+                """ + uys.syu_utm.service.FirewallPriorityService.EVALUATION_ORDER, (rs, rowNum) -> {
             Map<String, Object> policy = new LinkedHashMap<>();
             policy.put("id", rs.getString("policy_code"));
             policy.put("name", rs.getString("policy_name"));

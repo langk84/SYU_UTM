@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="ko" xmlns:th="http://www.thymeleaf.org"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SYU_UTM | 차단 정책 등록</title>
-<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/firewall/policy-register.css?v=4}"><script src="/js/features.js"></script>
-</head><body>
+<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/firewall/policy-register.css?v=4}"></head><body>
 <header th:replace="~{fragments/layout :: header}"></header><th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
 <main class="page"><section class="page-heading"><div><p class="eyebrow">FIREWALL MANAGEMENT</p><h1>차단 정책 등록</h1><p>새 정책을 등록하거나 기존 정책 행을 눌러 수정합니다.</p></div><button class="button secondary print-button">화면 출력</button></section>
 <section class="toolbar"><div><button class="button primary" id="addPolicy">+ 정책 추가</button><button class="button danger" id="deletePolicy" disabled>정책 삭제 (0)</button></div><span id="policyCount"></span></section>

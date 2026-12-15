@@ -1,3 +1,7 @@
 .bottom-action { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }.bottom-action p { margin-right: 8px; color: var(--muted); font-size: 10px; }
 .type-badge.registry { background: #eef1ff; color: #5d61c8; }.type-badge.file { background: #eef7ff; color: #2670b8; }.type-badge.process { background: #fff0f2; color: #c94050; }
+.type-badge.startup { background: #fff4e5; color: #9a5b13; }
+.type-badge.firewall { background: #e8f7f4; color: #167664; }
+.type-badge.share { background: #f0f7e6; color: #55751e; }
+.type-badge.clipboard { background: #f9edfc; color: #9345a4; }
 @media (max-width: 700px) { .bottom-action { position: sticky; bottom: 0; padding: 12px; background: var(--bg); } }

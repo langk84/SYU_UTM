@@ -7,9 +7,7 @@ delete files, or quarantine anything received from the server.
 #>
 [CmdletBinding()]
 param(
-    [switch]$Once,
-    [string]$PolicyFile,
-    [switch]$InspectOnly
+    [switch]$Once
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,7 +29,7 @@ function Get-Setting {
     return $value.Trim()
 }
 
-$serverUrl = (Get-Setting 'UTM_EDR_CONTROL_URL' 'http://127.0.0.1:8080').TrimEnd('/')
+$serverUrl = (Get-Setting 'UTM_EDR_CONTROL_URL' 'https://115.68.195.250:8443').TrimEnd('/')
 $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
 if ([string]::IsNullOrWhiteSpace($localAppData)) { $localAppData = $env:LOCALAPPDATA }
 if ([string]::IsNullOrWhiteSpace($localAppData) -and -not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
@@ -40,10 +38,9 @@ if ([string]::IsNullOrWhiteSpace($localAppData) -and -not [string]::IsNullOrWhit
 if ([string]::IsNullOrWhiteSpace($localAppData)) {
     throw 'Cannot resolve the current Windows user LocalAppData directory.'
 }
-$credentialDirectory = Join-Path (Split-Path $PSScriptRoot -Parent) 'data'
+$credentialDirectory = Join-Path $localAppData 'SYU_UTM'
 $credentialStorePath = Join-Path $credentialDirectory 'edr-credential.dpapi'
 $healthPath = Join-Path $PSScriptRoot 'edr-health.json'
-if (-not $InspectOnly) {
 if (-not (Test-Path -LiteralPath $credentialStorePath -PathType Leaf)) {
     throw 'EDR credential is not configured. Run 02-install.cmd.'
 }
@@ -60,7 +57,6 @@ try {
 }
 if ([string]::IsNullOrWhiteSpace($agentCredential)) {
     throw 'EDR credential is empty. Run 02-install.cmd.'
-}
 }
 if ($serverUrl -notmatch '^https://' -and $serverUrl -notmatch '^http://(localhost|127\.0\.0\.1)(:|/|$)') {
     throw 'Remote EDR requires HTTPS.'
@@ -343,28 +339,15 @@ function Test-ClipboardPolicy {
 
 function Test-Policy {
     param([object]$Policy)
-    switch ([string]$Policy.type) {
-        'registry' { return Test-RegistryPolicy $Policy }
-        'file' { return Test-FilePolicy $Policy }
-        'process' { return Test-ProcessPolicy $Policy }
-        'startup' { return Test-StartupPolicy $Policy }
-        'firewall' { return Test-WindowsFirewallPolicy $Policy }
-        'share' { return Test-SharePolicy $Policy }
-        'clipboard' { return Test-ClipboardPolicy $Policy }
-        default { throw ('Unsupported policy type: ' + $Policy.type) }
-    }
+    if ([string]$Policy.type -eq 'file') { return Test-FilePolicy $Policy }
+    if ([string]$Policy.type -eq 'process') { return Test-ProcessPolicy $Policy }
+    if ([string]$Policy.type -eq 'startup') { return Test-StartupPolicy $Policy }
+    if ([string]$Policy.type -eq 'firewall') { return Test-WindowsFirewallPolicy $Policy }
+    if ([string]$Policy.type -eq 'share') { return Test-SharePolicy $Policy }
+    if ([string]$Policy.type -eq 'clipboard') { return Test-ClipboardPolicy $Policy }
+    return Test-RegistryPolicy $Policy
 }
-if ($InspectOnly) {
-    if ([string]::IsNullOrWhiteSpace($PolicyFile)) { throw 'InspectOnly requires PolicyFile.' }
-    $policies = Get-Content -LiteralPath $PolicyFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    $results = foreach ($policy in $policies) {
-        if ($policy.type -eq 'clipboard' -or ($policy.type -eq 'process' -and $policy.responseAction -eq 'terminate')) { throw 'InspectOnly does not run destructive response actions.' }
-        $finding = Test-Policy $policy
-        [PSCustomObject]@{id=$policy.id;detected=($null -ne $finding);detail=$(if($finding){$finding.Detail}else{''})}
-    }
-    ConvertTo-Json -InputObject @($results) -Depth 5
-    return
-}
+
 Write-Host ("SYU_UTM EDR agent started: {0} -> {1} (poll {2}s)" -f $agentName, $serverUrl, $pollSeconds)
 $lastStates = @{}
 

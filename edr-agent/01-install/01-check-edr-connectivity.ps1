@@ -1,6 +1,6 @@
 <# Checks whether this PC can reach the EDR control endpoint. #>
 [CmdletBinding()]
-param([string]$ServerUrl = 'http://127.0.0.1:8080')
+param([string]$ServerUrl = 'https://115.68.195.250:8443')
 
 $ErrorActionPreference = 'Stop'
 $ServerUrl = $ServerUrl.TrimEnd('/')

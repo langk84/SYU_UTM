@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="ko" xmlns:th="http://www.thymeleaf.org"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SYU_UTM | 차단 정책 적용</title>
-<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/firewall/policy-apply.css}"><script src="/js/features.js"></script>
-</head><body>
+<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/firewall/policy-apply.css}"></head><body>
 <header th:replace="~{fragments/layout :: header}"></header><th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
 <main class="page"><section class="page-heading"><div><p class="eyebrow">FIREWALL MANAGEMENT</p><h1>차단 정책 적용</h1><p>정책 우선순위와 선택한 정책의 활성화 상태를 변경합니다.</p></div><button class="button secondary print-button">화면 출력</button></section>
 <section class="panel"><div class="panel-title"><div><h2>등록된 차단 정책</h2><p>행을 드래그하여 차단 순위를 변경할 수 있습니다.</p></div><span id="policyCount"></span></div><div class="table-scroll"><table><thead><tr><th>선택</th><th>이동</th><th>차단 순위</th><th>정책 이름</th><th>구분</th><th>활성화 여부</th><th>출발지 IP</th><th>출발지 PORT</th><th>도착지 IP</th><th>도착지 PORT</th></tr></thead><tbody id="policyRows"></tbody></table></div></section>

@@ -62,10 +62,55 @@ public class SystemMetricCollector {
                     reading.networkInBytes(), reading.networkOutBytes());
             jdbcTemplate.update("""
                     DELETE FROM resource_metric
-                    WHERE collected_at < DATEADD('DAY', -7, CURRENT_TIMESTAMP)
+                    WHERE collected_at < DATEADD('DAY', -1, CURRENT_TIMESTAMP)
                     """);
         } catch (Exception exception) {
             log.warn("System resource collection failed: {}", exception.getMessage());
+        }
+    }
+
+    @Scheduled(initialDelay = 500, fixedRate = 1000)
+    public void collectPacketRate() {
+        try {
+            NetworkTotals current = readNetworkTotals();
+            Instant now = Instant.now();
+            synchronized (packetRates) {
+                long packets = 0;
+                if (previousPacketTime != null) {
+                    long currentTotal = current.receivedPackets() + current.sentPackets();
+                    long previousTotal = previousNetwork.receivedPackets() + previousNetwork.sentPackets();
+                    double elapsed = Math.max(0.001,
+                            (double) (now.toEpochMilli() - previousPacketTime.toEpochMilli()) / 1000.0);
+                    packets = Math.max(0, Math.round((currentTotal - previousTotal) / elapsed));
+                }
+                packetRates.addLast(new PacketRate(now.truncatedTo(ChronoUnit.SECONDS), packets));
+                while (packetRates.size() > 10) packetRates.removeFirst();
+                previousNetwork = current;
+                previousPacketTime = now;
+                latestNetwork = current;
+                log.debug("Network packet rate collected: {} pps", packets);
+            }
+        } catch (Exception exception) {
+            log.debug("Network packet collection failed: {}", exception.getMessage());
+        }
+    }
+
+    public List<PacketRate> packetRates() {
+        synchronized (packetRates) {
+            Instant end = packetRates.isEmpty()
+                    ? Instant.now().truncatedTo(ChronoUnit.SECONDS)
+                    : packetRates.getLast().time();
+            Map<Long, Long> rates = new LinkedHashMap<>();
+            for (int offset = -9; offset <= 0; offset++) {
+                rates.put(end.plusSeconds(offset).getEpochSecond(), 0L);
+            }
+            for (PacketRate rate : packetRates) {
+                long second = rate.time().getEpochSecond();
+                if (rates.containsKey(second)) rates.put(second, rate.pps());
+            }
+            List<PacketRate> result = new ArrayList<>();
+            rates.forEach((second, pps) -> result.add(new PacketRate(Instant.ofEpochSecond(second), pps)));
+            return result;
         }
     }
 
@@ -107,7 +152,7 @@ public class SystemMetricCollector {
         long totalDisk = fileStore.getTotalSpace();
         long usableDisk = fileStore.getUsableSpace();
         double disk = totalDisk <= 0 ? 0 : percent((double) (totalDisk - usableDisk) / totalDisk);
-        NetworkTotals network = readNetworkTotals();
+        NetworkTotals network = latestNetwork;
         if (network == NetworkTotals.EMPTY) network = readNetworkTotals();
         return new ResourceReading(round(cpu), round(memory), round(disk),
                 network.receivedBytes(), network.sentBytes());

@@ -9,6 +9,7 @@ import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,17 +24,26 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import uys.syu_utm.config.PolicyCodeService;
+import uys.syu_utm.service.FirewallPacketMatcher;
+import uys.syu_utm.service.FirewallPriorityService;
 
 @RestController
 @RequestMapping("/api/firewall")
 public class FirewallApiController {
 
+    private static final String OCTET = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
+    private static final java.util.regex.Pattern IPV4_OR_CIDR = java.util.regex.Pattern.compile(
+            OCTET + "(\\." + OCTET + "){3}(/(3[0-2]|[12]?\\d))?");
+
     private final JdbcTemplate jdbcTemplate;
     private final PolicyCodeService policyCodeService;
+    private final FirewallPriorityService priorityService;
 
-    public FirewallApiController(JdbcTemplate jdbcTemplate, PolicyCodeService policyCodeService) {
+    public FirewallApiController(JdbcTemplate jdbcTemplate, PolicyCodeService policyCodeService,
+                                 FirewallPriorityService priorityService) {
         this.jdbcTemplate = jdbcTemplate;
         this.policyCodeService = policyCodeService;
+        this.priorityService = priorityService;
     }
 
     @GetMapping("/policies")
@@ -42,8 +52,8 @@ public class FirewallApiController {
                 SELECT policy_code, policy_name, list_type, priority, source_ip,
                        source_port_values, destination_ip, destination_port_values,
                        protocol, active, updated_at
-                FROM firewall_policy ORDER BY priority, id
-                """, this::mapPolicy);
+                FROM firewall_policy ORDER BY
+                """ + FirewallPriorityService.EVALUATION_ORDER, this::mapPolicy);
     }
 
     @GetMapping("/policies/revision")
@@ -57,6 +67,7 @@ public class FirewallApiController {
         String code = insertPolicy(new FirewallPolicyDraftRequest(
                 null, request.name(), request.type(), request.priority(),
                 request.sourceIp(), request.sourcePort(), request.destinationIp(), request.destinationPort()));
+        priorityService.normalize();
         incrementRevision();
         return findPolicy(code);
     }
@@ -76,6 +87,7 @@ public class FirewallApiController {
 
             throw conflict();
         }
+        priorityService.normalize();
         incrementRevision();
     }
 
@@ -102,6 +114,7 @@ public class FirewallApiController {
                     """, request.priority(), request.id());
             if (changed == 0) throw conflict();
         }
+        priorityService.normalize();
         incrementRevision();
         return policies();
     }
@@ -134,6 +147,7 @@ public class FirewallApiController {
                 insertPolicy(policy);
             }
         }
+        priorityService.normalize();
         incrementRevision();
         return policies();
     }
@@ -190,10 +204,36 @@ public class FirewallApiController {
     @GetMapping("/policies/report")
     public List<Map<String, Object>> policyReport() {
         List<Map<String, Object>> policies = policies();
-        List<Map<String, Object>> packets = allPackets();
-        for (Map<String, Object> policy : policies) {
-            long matches = packets.stream().filter(packet -> matches(policy, packet)).count();
-            policy.put("matchedPacketCount", matches);
+        if (policies.isEmpty()) return policies;
+        List<FirewallPacketMatcher> matchers = policies.stream().map(FirewallPacketMatcher::new).toList();
+        long[] counts = new long[policies.size()];
+        // Read only matching fields, without sorting or retaining every packet in memory.
+        jdbcTemplate.query("""
+                SELECT protocol, source_ip, source_port, destination_ip, destination_port
+                FROM firewall_packet
+                """, (RowCallbackHandler) rs -> {
+            String protocol = rs.getString("protocol");
+            String sourceIp = rs.getString("source_ip");
+            String sourcePort = rs.getString("source_port");
+            String destinationIp = rs.getString("destination_ip");
+            String destinationPort = rs.getString("destination_port");
+            for (int index = 0; index < matchers.size(); index++) {
+                if (matchers.get(index).matches(protocol, sourceIp, sourcePort, destinationIp, destinationPort)) {
+                    counts[index]++;
+                }
+            }
+        });
+        // Packets the collector actually attributed to each policy's iptables rule. A gap
+        // between the two counts means an earlier rule (protected port, higher priority) won.
+        Map<String, Long> applied = new java.util.HashMap<>();
+        jdbcTemplate.query("""
+                SELECT related_policy_code, COUNT(*) AS applied FROM firewall_packet
+                WHERE related_policy_code IS NOT NULL GROUP BY related_policy_code
+                """, (RowCallbackHandler) rs -> applied.put(rs.getString("related_policy_code"), rs.getLong("applied")));
+        for (int index = 0; index < policies.size(); index++) {
+            Map<String, Object> policy = policies.get(index);
+            policy.put("matchedPacketCount", counts[index]);
+            policy.put("appliedPacketCount", applied.getOrDefault(String.valueOf(policy.get("id")), 0L));
         }
         return policies;
     }
@@ -225,7 +265,7 @@ public class FirewallApiController {
         List<Map<String, Object>> items = jdbcTemplate.query("""
                 SELECT p.collected_at, p.protocol, p.source_ip, p.source_port,
                        p.destination_ip, p.destination_port, p.action,
-                       COALESCE(p.related_policy_code || ' ' || p.related_policy_name, '-') AS related_policy
+                       COALESCE(p.related_policy_code || ' ' || p.related_policy_name, p.related_policy_code, p.related_policy_name, '-') AS related_policy
                 FROM firewall_packet p
                 """ + where + """
                 ORDER BY p.collected_at DESC
@@ -243,7 +283,7 @@ public class FirewallApiController {
         return jdbcTemplate.query("""
                 SELECT p.collected_at, p.protocol, p.source_ip, p.source_port,
                        p.destination_ip, p.destination_port, p.action,
-                       COALESCE(p.related_policy_code || ' ' || p.related_policy_name, '-') AS related_policy
+                       COALESCE(p.related_policy_code || ' ' || p.related_policy_name, p.related_policy_code, p.related_policy_name, '-') AS related_policy
                 FROM firewall_packet p ORDER BY p.collected_at DESC
                 """, this::mapPacket);
     }
@@ -295,19 +335,17 @@ public class FirewallApiController {
         return policy;
     }
 
-    private boolean matches(Map<String, Object> policy, Map<String, Object> packet) {
-        return matchesValue(policy.get("sourceIp"), packet.get("sourceIp"))
-                && matchesValue(policy.get("sourcePort"), packet.get("sourcePort"))
-                && matchesValue(policy.get("destinationIp"), packet.get("destinationIp"))
-                && matchesValue(policy.get("destinationPort"), packet.get("destinationPort"));
-    }
-
-    private boolean matchesValue(Object policyValue, Object packetValue) {
-        return "*".equals(String.valueOf(policyValue)) || String.valueOf(policyValue).equals(String.valueOf(packetValue));
-    }
-
     private String nullableIp(String value) {
-        return value == null || value.isBlank() || "*".equals(value) ? null : value.trim();
+        if (value == null || value.isBlank() || "*".equals(value)) return null;
+        // The collector rejects the whole policy set on one invalid address, so validate here.
+        for (String ip : value.split(",", -1)) {
+            String trimmed = ip.trim();
+            if (trimmed.isEmpty() || "*".equals(trimmed)) continue;
+            if (!IPV4_OR_CIDR.matcher(trimmed).matches()) {
+                throw badRequest("IP는 IPv4 주소 또는 CIDR(예: 192.168.0.0/24) 형식이어야 합니다: " + trimmed);
+            }
+        }
+        return value.trim();
     }
 
     private String portValues(String value) {

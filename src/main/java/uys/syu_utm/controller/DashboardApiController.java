@@ -43,12 +43,16 @@ public class DashboardApiController {
                 SELECT attempted_username, success, accessed_at FROM login_history ORDER BY accessed_at DESC LIMIT 3
                 """, (rs, rowNum) -> Map.of("username", rs.getString("attempted_username"), "success", rs.getBoolean("success"), "time", rs.getObject("accessed_at").toString())));
         result.putAll(live());
+        result.put("validSessionCount", jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM administrator_session WHERE revoked_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+                """, Integer.class));
         return result;
     }
 
     @GetMapping("/live")
     public Map<String, Object> live() {
         Map<String, Object> result = new LinkedHashMap<>();
+        result.put("packetSeries", packetSeries());
         result.put("deviceSummary", jdbcTemplate.queryForMap("""
                 SELECT COUNT(*) AS total,
                        COALESCE(SUM(CASE WHEN status <> 'ONLINE' THEN 1 ELSE 0 END), 0) AS warning
@@ -72,6 +76,12 @@ public class DashboardApiController {
                     return resource;
                 }).stream().findFirst().orElse(Map.of()));
         return result;
+    }
+
+    private List<Map<String, Object>> packetSeries() {
+        return metricCollector.packetRates().stream()
+                .map(rate -> Map.<String, Object>of("time", rate.time().toString(), "pps", rate.pps()))
+                .toList();
     }
 
     private Map<String, Object> latestPolicy(String table) {

@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Security
 if ([string]::IsNullOrWhiteSpace($ServerUrl)) { $ServerUrl = [Environment]::GetEnvironmentVariable('UTM_EDR_CONTROL_URL') }
-if ([string]::IsNullOrWhiteSpace($ServerUrl)) { $ServerUrl = 'http://127.0.0.1:8080' }
+if ([string]::IsNullOrWhiteSpace($ServerUrl)) { $ServerUrl = 'https://115.68.195.250:8443' }
 $ServerUrl = $ServerUrl.TrimEnd('/')
 if ($ServerUrl -notmatch '^http://(localhost|127\.0\.0\.1)(:|/|$)' -and $ServerUrl -notmatch '^https://') { throw 'Remote enrollment requires HTTPS.' }
 if ([string]::IsNullOrWhiteSpace($AgentName)) { $AgentName = $env:COMPUTERNAME }
@@ -72,7 +72,7 @@ if ([string]::IsNullOrWhiteSpace($credential)) { throw 'Timed out waiting for ad
 
 $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
 if ([string]::IsNullOrWhiteSpace($localAppData)) { $localAppData = $env:LOCALAPPDATA }
-$directory = Join-Path (Split-Path $PSScriptRoot -Parent) 'data'
+$directory = Join-Path $localAppData 'SYU_UTM'
 [void](New-Item -ItemType Directory -Path $directory -Force)
 Protect-Credential $credential (Join-Path $directory 'edr-credential.dpapi')
 Write-Host 'EDR endpoint enrollment completed. The device credential was stored for the current Windows user.'

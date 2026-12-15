@@ -3,7 +3,7 @@ setlocal
 chcp 65001 >nul
 
 rem Set these before running this file when the server differs.
-if "%UTM_EDR_CONTROL_URL%"=="" set "UTM_EDR_CONTROL_URL=http://127.0.0.1:8080"
+if "%UTM_EDR_CONTROL_URL%"=="" set "UTM_EDR_CONTROL_URL=https://115.68.195.250:8443"
 if "%UTM_EDR_POLL_SECONDS%"=="" set "UTM_EDR_POLL_SECONDS=10"
 
 echo Starting SYU_UTM EDR agent for %UTM_EDR_CONTROL_URL% (every %UTM_EDR_POLL_SECONDS%s)

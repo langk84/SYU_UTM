@@ -23,7 +23,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
     implementation 'com.google.zxing:core:3.5.4'
-    runtimeOnly 'com.h2database:h2'
+    // 2.4.240 retains a closed schema session in CHECK constraints (H2 #4302).
+    runtimeOnly 'com.h2database:h2:2.5.250'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -33,9 +34,7 @@ tasks.named('test') {
 }
 
 tasks.register('edrAgentZip', Zip) {
-    from('edr-agent') { include '**/*.ps1', '**/*.cmd', '**/*.json' }
+    from('edr-agent') { include '**/*.ps1', '**/*.cmd', '**/*.md' }
     archiveFileName = 'edr-agent.zip'
     destinationDirectory = layout.buildDirectory.dir('distributions')
 }
-
-springBoot { mainClass = 'uys.syu_utm.SyuUtmApplication' }

@@ -1,7 +1,7 @@
 <# Checks connectivity, requests administrator approval, and runs one test cycle. #>
 [CmdletBinding()]
 param(
-    [string]$ServerUrl = 'http://127.0.0.1:8080',
+    [string]$ServerUrl = 'https://115.68.195.250:8443',
     [string]$AgentName = $env:COMPUTERNAME,
     [ValidateRange(1, 1440)][int]$TimeoutMinutes = 30
 )

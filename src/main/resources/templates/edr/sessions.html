@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="ko" xmlns:th="http://www.thymeleaf.org"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SYU_UTM | EDR 최근 차단 세션</title>
-<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/edr/sessions.css}"><script src="/js/features.js"></script>
-</head><body>
+<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/edr/sessions.css}"></head><body>
 <header th:replace="~{fragments/layout :: header}"></header><th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
 <main class="page"><section class="page-heading"><div><p class="eyebrow">ENDPOINT DETECTION & RESPONSE</p><h1>EDR 최근 차단 세션</h1><p>EDR 정책에 의해 탐지·차단된 최근 단말 세션입니다.</p></div><button class="button secondary print-button">화면 출력</button></section>
 <section class="panel"><div class="panel-title session-title"><div class="session-title-left"><h2>최근 차단 세션</h2><div class="time-filter" aria-label="수집 시간 범위"><button type="button" data-hours="24">최근 1일</button><button type="button" data-hours="168">최근 7일</button><button type="button" class="active" data-hours="1">최근 1시간</button></div></div><span id="sessionCount"></span></div><div class="table-scroll"><table><thead><tr><th>수집시각</th><th>IP</th><th>관련 정책</th></tr></thead><tbody id="sessionRows"></tbody></table></div><nav id="sessionPagination" class="session-pagination" aria-label="차단 세션 페이지 이동"></nav></section></main>

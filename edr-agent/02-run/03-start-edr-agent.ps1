@@ -1,7 +1,7 @@
 <# Starts continuous EDR monitoring. Press Ctrl+C to stop. #>
 [CmdletBinding()]
 param(
-    [string]$ServerUrl = 'http://127.0.0.1:8080',
+    [string]$ServerUrl = 'https://115.68.195.250:8443',
     [string]$AgentName = $env:COMPUTERNAME,
     [ValidateRange(5, 3600)][int]$PollSeconds = 10
 )

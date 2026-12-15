@@ -12,17 +12,12 @@
     let currentUsername = null;
 
     const { escapeHtml } = utmUi;
-    const pending = (selector, enabled) => document.querySelectorAll(selector).forEach(e => {e.disabled=!enabled;if(!enabled)e.title='연동 예정';});
-    pending('[name="sessionLimit"]',utmFeatures.sessionLimit);
-    pending('[name="passwordDays"]',utmFeatures.passwordExpiry);
-    pending('[name="permissions"], #selectAllPermissions',utmFeatures.permissions);
-    pending('[name="unlimitedSession"]',utmFeatures.sessions);
     function render() {
         document.getElementById('accountCount').textContent = `총 ${accounts.length}개`;
         accountRows.innerHTML = accounts.map((account) => {
-            const permissions = utmFeatures.permissions ? escapeHtml(account.permissions.join(', ')) : '연동 예정';
-            const ips = !utmFeatures.sessions ? '-' : account.activeSessionIps.length ? account.activeSessionIps.join(', ') : '접속 없음';
-            return `<tr><td><button class="account-id-button" data-username="${escapeHtml(account.username)}">${escapeHtml(account.username)}</button></td><td><div class="session-usage"><b>${utmFeatures.sessions ? account.activeSessionCount + (utmFeatures.sessionLimit ? ' / ' + account.sessionLimit : '') + '개' : '연동 예정'}</b><small title="${escapeHtml(ips)}">${escapeHtml(ips)}</small></div></td><td>${utmFeatures.sessions ? (account.unlimitedSession ? '무제한' : '10분 제한') : '연동 예정'}</td><td>${utmFeatures.passwordExpiry ? new Date(account.passwordExpiresAt).toLocaleDateString('ko-KR') : '연동 예정'}</td><td class="${account.remainingDays <= 10 ? 'expiry-warning' : ''}">${utmFeatures.passwordExpiry ? account.remainingDays + '일' : '-'}</td><td><div class="permission-summary" title="${permissions}">${permissions}</div></td><td><span class="status-badge ${account.active ? 'active' : 'inactive'}">${account.active ? '사용 중' : '중지'}</span></td></tr>`;
+            const permissions = escapeHtml(account.permissions.join(', '));
+            const ips = account.activeSessionIps.length ? account.activeSessionIps.join(', ') : '접속 없음';
+            return `<tr><td><button class="account-id-button" data-username="${escapeHtml(account.username)}">${escapeHtml(account.username)}</button></td><td><div class="session-usage"><b>${account.activeSessionCount} / ${account.sessionLimit}개</b><small title="${escapeHtml(ips)}">${escapeHtml(ips)}</small></div></td><td>${account.unlimitedSession ? '무제한' : '10분 제한'}</td><td>${new Date(account.passwordExpiresAt).toLocaleDateString('ko-KR')}</td><td class="${account.remainingDays <= 10 ? 'expiry-warning' : ''}">${account.remainingDays}일</td><td><div class="permission-summary" title="${permissions}">${permissions}</div></td><td><span class="status-badge ${account.active ? 'active' : 'inactive'}">${account.active ? '사용 중' : '중지'}</span></td></tr>`;
         }).join('');
         document.querySelectorAll('.account-id-button').forEach((button) => button.addEventListener('click', () => openEdit(button.dataset.username)));
         document.getElementById('accessCount').textContent = `총 ${accessTotal}건`;

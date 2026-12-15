@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="ko" xmlns:th="http://www.thymeleaf.org"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SYU_UTM | 모든 패킷 보기</title>
-<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/firewall/packets.css}"><script src="/js/features.js"></script>
-</head><body>
+<link rel="stylesheet" th:href="@{/css/common.css}"><link rel="stylesheet" th:href="@{/css/firewall/packets.css}"></head><body>
 <header th:replace="~{fragments/layout :: header}"></header><th:block th:replace="~{fragments/layout :: sidebar(${activePage})}"></th:block>
 <main class="page"><section class="page-heading"><div><p class="eyebrow">FIREWALL MANAGEMENT</p><h1>모든 패킷 보기</h1><p>iptables에서 파싱하여 저장한 패킷 정보를 조회합니다.</p></div><button class="button secondary print-button">화면 출력</button></section>
 <section class="panel search-panel"><form class="search-grid" id="packetSearchForm"><label>출발지 IP<input name="sourceIp" placeholder="예: 192.168.0.1"></label><label>출발지 PORT<input name="sourcePort" placeholder="예: 443"></label><label>도착지 IP<input name="destinationIp" placeholder="예: 10.0.0.10"></label><label>도착지 PORT<input name="destinationPort" placeholder="예: 8080"></label><label>처리 결과<select name="action"><option value="">전체</option><option value="ACCEPT">ACCEPT</option><option value="DROP">DROP</option></select></label><button class="button primary">검색</button><button class="button secondary" id="clearSearch" type="button">초기화</button></form><p>비어 있는 조건은 제외되며, 두 개 이상의 조건은 AND로 검색됩니다.</p></section>
